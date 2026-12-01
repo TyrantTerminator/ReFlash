@@ -1,0 +1,47 @@
+name: Publish ReFlash v0.19.109 for Minecraft 1.21.11
+on:
+  push:
+    branches: [stage/v0.19.109-1.21.11]
+    paths: ['.github/workflows/publish-v0.19.109-1.21.11.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.19.109
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested JAR and matching source
+        working-directory: releases/1.21.11/v0.19.109
+        run: |
+          printf '%s  %s\n' '0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783' 'ReFlash-v0.19.109.jar' > 'ReFlash-v0.19.109.jar.sha256'
+          sha256sum --check 'ReFlash-v0.19.109.jar.sha256'
+          printf '%s  %s\n' '2f280f80d7aacb5543a20154b41bb32bfe3f8ccc9727440558b8818999766dd3' 'ReFlash-v0.19.109-source.zip' | sha256sum --check
+          unzip -tq ReFlash-v0.19.109-source.zip
+          unzip -p 'ReFlash-v0.19.109.jar' fabric.mod.json | jq -e '.version == "0.19.109" and .depends.minecraft == "1.21.11" and .environment == "client"'
+      - name: Publish the GitHub beta
+        working-directory: releases/1.21.11/v0.19.109
+        run: |
+          cat > release-notes.md <<'RELEASE_NOTES'
+          ReFlash v0.19.109 brings World Replay, Window MP4, Export Studio, and recording audio improvements together in one update for Minecraft Java 1.21.11. Voice Enhancement (Beta) is optional and off by default. It warns before enabling and includes a five-second Before/After audition.
+          
+          ### Install
+          
+          Use Minecraft 1.21.11, Fabric Loader 0.19.3 or newer, Fabric API for 1.21.11, and Java 21. Install the JAR in the client's mods folder. Use a separate profile for Flashback or Momenton.
+          
+          ### Verification
+          
+          The matching source archive produced identical JAR bytes. The source-built JAR passed recorded inventory, chat and seek checks in Minecraft, exported a 585-frame 720p30 World Replay, and completed 145 audio export cases decoded by FFmpeg. Physical Windows capture devices and VulkanMod on GPU hardware were outside this verification.
+          
+          The matching source ZIP and JAR checksum are attached. [Changelog and verification](https://github.com/TyrantTerminator/ReFlash/tree/main/releases/1.21.11/v0.19.109)
+          RELEASE_NOTES
+          gh release create "$TAG" 'ReFlash-v0.19.109.jar' 'ReFlash-v0.19.109.jar.sha256' ReFlash-v0.19.109-source.zip \
+            --target "${{ github.sha }}" --prerelease --latest=false \
+            --title 'ReFlash v0.19.109 for Minecraft 1.21.11' --notes-file release-notes.md
