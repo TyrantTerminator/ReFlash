@@ -20,6 +20,7 @@ This update brings historical HUD and menu playback to World Replay, a preview a
 | --- | --- |
 | Project type | Mod |
 | Version | 0.19.109 |
+| Release channel | Beta |
 | Game version | 1.21.11 |
 | Loader | Fabric |
 | Environment | Client required, server unsupported |
@@ -29,4 +30,4 @@ This update brings historical HUD and menu playback to World Replay, a preview a
 
 Requires Java 21 and Fabric Loader 0.19.3 or newer. Use a profile without separate Flashback or Momenton installations. ReFlash includes its own modified Momenton engine. Credits go to Tyrant Terminator, Relapzzz and the Momenton contributors.
 
-Link the [matching source ZIP](https://github.com/TyrantTerminator/ReFlash/raw/refs/heads/main/releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip) in the version description. Upload the rebuilt JAR with SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. The [release notes](README.md) summarize the changes.
+Link the [matching source ZIP](https://github.com/TyrantTerminator/ReFlash/raw/refs/heads/main/releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip) in the version description. Upload the [published 1.21.11 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109.jar) with SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. The [release notes](README.md) summarize the changes.

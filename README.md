@@ -4,7 +4,10 @@ ReFlash is a client-side recorder and replay exporter for Minecraft Java Edition
 
 ## Minecraft 1.21.11
 
-**ReFlash v0.19.109** is the next planned release for Minecraft 1.21.11. It brings the recording, replay, export and audio improvements since the v0.11.4 alpha into one update. The source rebuild has passed replay and audio tests. Public publication is pending.
+**ReFlash v0.19.109** is available as a beta for Minecraft 1.21.11. It brings the recording, replay, export and audio improvements since the v0.11.4 alpha into one update.
+
+- [Download the 1.21.11 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109.jar)
+- [Release notes, source and verification](releases/1.21.11/v0.19.109/)
 
 | Requirement | Version |
 | --- | --- |
@@ -27,9 +30,8 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 
 Open ReFlash Studio from the in-game menu. Use **World Replay** to keep a replay file for playback and export, or **Window MP4** for a direct screen recording. ReFlash Studio manages recordings and export settings.
 
-The current candidate fixes a replay bug where a recorded inventory could stay on screen after closing. It also adds improvements to the optional **Voice Enhancement (Beta)**. Enhancement is off by default. The opt-in dialog explains that processing can make some recordings sound worse. There is a five-second Before/After audition in **Audio Sources → Mic Quality**.
+ReFlash v0.19.109 fixes a replay bug where a recorded inventory could stay on screen after closing. It also adds improvements to the optional **Voice Enhancement (Beta)**. Enhancement is off by default. The opt-in dialog explains that processing can make some recordings sound worse. There is a five-second Before/After audition in **Audio Sources → Mic Quality**.
 
-- [v0.19.109 release notes, verification and source status](releases/1.21.11/v0.19.109/)
 - [GitHub Releases](https://github.com/TyrantTerminator/ReFlash/releases)
 - [Report an issue](https://github.com/TyrantTerminator/ReFlash/issues)
 
@@ -37,4 +39,4 @@ The current candidate fixes a replay bug where a recorded inventory could stay o
 
 ReFlash is by **Tyrant Terminator**. The combined mod is GPL-3.0-only and includes code derived from [Momenton by Relapzzz and its contributors](https://github.com/Relapzzz/momenton). See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-The Gradle project and build workflow on this branch are the historical v0.11.4 project. See the versioned release notes above for the current candidate.
+The Gradle project and build workflow on this branch are the historical v0.11.4 project. See the versioned release notes above for the v0.19.109 source and build instructions.

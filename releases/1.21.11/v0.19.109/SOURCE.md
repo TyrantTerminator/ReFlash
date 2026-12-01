@@ -2,7 +2,7 @@
 
 The v0.19.109 rebuild compiles 363 top-level Java classes from editable source, including the modified Momenton engine, without using an older compiled ReFlash or Momenton JAR. The source ZIP includes the Java, resources, notices and build script. The recovered project incorporates saved source and code reconstructed from the historical JAR.
 
-The release candidate rebuilt from an extracted copy of the ZIP has SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. That checksum identifies the source-built candidate. The public download is pending.
+The published JAR rebuilt from an extracted copy of the ZIP has SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. [Download the published JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109.jar).
 
 ## Download
 

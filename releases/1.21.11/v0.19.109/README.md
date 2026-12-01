@@ -1,7 +1,8 @@
 # ReFlash v0.19.109 for Minecraft 1.21.11
 
-**Public release pending.** The JAR rebuilt from the recovered source has passed replay, export and audio verification.
+**Available as a [GitHub beta](https://github.com/TyrantTerminator/ReFlash/releases/tag/v0.19.109).** The JAR rebuilt from the recovered source has passed replay, export and audio verification.
 
+- [Download the 1.21.11 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109.jar)
 - [Changelog and verification](CHANGELOG.md)
 - [Modrinth listing draft](MODRINTH.md)
 - [Source availability](SOURCE.md)
@@ -14,7 +15,7 @@
 - **Audio** uses recorded timing to align the microphone and desktop tracks during replay export. Optional **Voice Enhancement (Beta)** offers a five-second Before/After audition, three strengths, and processing that lifts quiet speech and softens harsh S sounds. It is off by default.
 - **Replay compatibility** retains the existing archive format. Re-exporting an existing recording can apply the new inventory transition handling where the recording contains the necessary data.
 
-## Source-built candidate
+## Source-built release
 
 | Field | Value |
 | --- | --- |
