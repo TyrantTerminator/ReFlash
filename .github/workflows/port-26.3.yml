@@ -46,6 +46,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+          mkdir -p port-work/target/build/client-game-test
+          printf '%s\n' 'onboardAccessibility:false' 'renderDistance:4' 'simulationDistance:5' \
+            > port-work/target/build/client-game-test/options.txt
           status=0
           timeout --signal=QUIT --kill-after=20s 270s gradle -p port-work/target --no-daemon runPackagedClientGameTest --stacktrace 2>&1 | tee port-work/client-test.log || status=$?
           if test "$status" -ne 0; then
