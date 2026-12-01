@@ -40,3 +40,18 @@ jobs:
             curl -fLsS --retry 3 "https://repo.maven.apache.org/maven2/org/ow2/asm/$module/9.9/$module-9.9.jar" -o "$module.jar"
           done
           java -classpath asm.jar:asm-tree.jar ports/26.1.2/AuditMixins.java minecraft-client.jar "$jar"
+          javap -p -classpath minecraft-client.jar net.minecraft.client.Minecraft net.minecraft.client.Camera \
+            net.minecraft.client.gui.Gui net.minecraft.client.renderer.GameRenderer \
+            net.minecraft.client.renderer.state.GameRenderState \
+            com.mojang.blaze3d.audio.Library net.minecraft.client.sounds.SoundEngine \
+            | grep -E '(^public (class|final class)|advance|runTick|resizeGui|extract|render[^A-Za-z]|getFov|getFOV|setRotation|update\(|getPosition|GuiRenderState|openDevice|init\(|loadLibrary|renderState)'
+          javap -p -c -classpath minecraft-client.jar net.minecraft.client.renderer.GameRenderer net.minecraft.client.Minecraft net.minecraft.client.sounds.SoundEngine com.mojang.blaze3d.audio.Library \
+            | grep -E '^  (public|protected|private)|// (InterfaceMethod|Method).*(:|\.)((openDeviceOrFallback|openDevice|advanceGameTime|advanceRealTime|extractRenderState|extractRenderStateWithTooltipAndSubtitles|renderLevel|calculateScale|setGuiScale):)' \
+            | grep -E 'extract|render\(|renderLevel\(|runTick|resizeGui|openDevice|init\(|loadLibrary|advanceGameTime|advanceRealTime|calculateScale|setGuiScale' | head -140
+          for source in ExportClientMixin ExportGameRendererMixin ExportGameRendererAccessor ExportProgressOverlay CameraMixin FovMixin SoundEngineMixin GameRendererInvoker InGameHudMixin; do
+            path=$(find snapshot -name "$source.java" -print -quit)
+            test -n "$path" || continue
+            printf '\nSource selectors from %s\n' "$source"
+            grep -A 8 -E '@(Inject|WrapOperation|ModifyExpressionValue|Redirect|ModifyArg|Accessor|Invoker)|public static .*draw\(' "$path" | head -110
+          done
+          grep -r -nE 'callGetFov|momenton\$guiState' snapshot/target/src/main/java | head -25 || true
