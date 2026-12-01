@@ -1,0 +1,50 @@
+name: Publish ReFlash v0.19.109 for Minecraft 26.1.2
+on:
+  push:
+    branches: [stage/v0.19.109-26.1.2]
+    paths: ['.github/workflows/publish-v0.19.109-26.1.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '46704576132'
+      BUILD_SHA: 70f7d6dcb235fd7e98e51c66b197a1653887f27d
+      TAG: v0.19.109-mc26.1.2
+      BUNDLE: ReFlash-v0.19.109-Minecraft-26.1.2
+    steps:
+      - name: Download the artifacts from the verified port
+        run: |
+          gh run watch "$BUILD_RUN" --exit-status --interval 10
+          actual=$(gh run view "$BUILD_RUN" --json headSha,conclusion --jq '.headSha + " " + .conclusion')
+          test "$actual" = "$BUILD_SHA success"
+          gh run download "$BUILD_RUN" --name "$BUNDLE-verified" --dir bundle
+          cd bundle
+          sha256sum --check "$BUNDLE.jar.sha256"
+          unzip -tq "$BUNDLE-source.zip"
+      - name: Publish the GitHub prerelease
+        run: |
+          cat > release-notes.md <<'RELEASE_NOTES'
+          ReFlash v0.19.109 is now available for Minecraft Java Edition 26.1.2 on Fabric. This port includes World Replay recording and export, Window MP4 capture, and optional Voice Enhancement (Beta). Voice Enhancement is off by default and can make some microphones sound worse.
+          
+          ### Installation
+          
+          - Minecraft 26.1.2, Fabric Loader 0.19.5 or newer, and Java 25
+          - [Fabric API for Minecraft 26.1.2](https://modrinth.com/mod/fabric-api/versions?g=26.1.2&l=fabric) (required, tested with 0.154.0+26.1.2)
+          - Install the ReFlash JAR in your client’s mods folder. If you use Flashback or Momenton, use a separate profile for ReFlash.
+          
+          ### Verification
+          
+          The packaged mod booted on Linux, recorded and played back a World Replay, and exported a 1440p video at 30 FPS that FFmpeg decoded end to end. The source ZIP rebuilt the same JAR byte for byte. Windows microphone and system audio, Window MP4, VulkanMod, third-party HUD capture, and importing replays from 1.21.11 were outside this test.
+          
+          The matching source archive and JAR checksum are attached. See the [build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46704576132) or [report a problem](https://github.com/TyrantTerminator/ReFlash/issues).
+          RELEASE_NOTES
+          gh release create "$TAG" "bundle/$BUNDLE.jar" "bundle/$BUNDLE-source.zip" "bundle/$BUNDLE.jar.sha256" \
+            --target "$BUILD_SHA" --prerelease --latest=false \
+            --title 'ReFlash v0.19.109 for Minecraft 26.1.2' --notes-file release-notes.md
