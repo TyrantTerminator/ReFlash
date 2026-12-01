@@ -1,0 +1,41 @@
+name: Audit Minecraft 26.1.2 Mixin selectors
+on:
+  push:
+    branches: [port/26.1.2-mixin-audit]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compare the compiled port to the official game JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 46651253617 --name ReFlash-26.1.2-port-work --dir snapshot
+          python3 - <<'PY'
+          import hashlib, json
+          from urllib.request import urlopen
+          def read(url):
+              with urlopen(url, timeout=30) as reply:
+                  return reply.read()
+          data = json.loads(read('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+          url = next(entry['url'] for entry in data['versions'] if entry['id'] == '26.1.2')
+          client = json.loads(read(url))['downloads']['client']
+          jar = read(client['url'])
+          assert hashlib.sha1(jar).hexdigest() == client['sha1']
+          with open('minecraft-client.jar', 'wb') as file:
+              file.write(jar)
+          PY
+          jar=$(find snapshot -name 'reflash-0.19.109+26.1.2.jar' -print -quit)
+          test -n "$jar"
+          java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+               --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
+               ports/26.1.2/AuditMixins.java minecraft-client.jar "$jar"
