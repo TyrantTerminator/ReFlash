@@ -82,6 +82,12 @@ jobs:
           cd port-work/release
           sha256sum ReFlash-v0.19.109-Minecraft-26.1.2.jar > ReFlash-v0.19.109-Minecraft-26.1.2.jar.sha256
           unzip -tq ReFlash-v0.19.109-Minecraft-26.1.2-source.zip
+      - name: Rebuild the JAR from the packaged source
+        run: |
+          unzip -q port-work/release/ReFlash-v0.19.109-Minecraft-26.1.2-source.zip -d port-work/source-rebuild
+          gradle -p port-work/source-rebuild --no-daemon build
+          cmp port-work/source-rebuild/build/libs/reflash-0.19.109+26.1.2.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.1.2.jar
       - uses: actions/upload-artifact@v4
         with:
           name: ReFlash-v0.19.109-Minecraft-26.1.2-verified

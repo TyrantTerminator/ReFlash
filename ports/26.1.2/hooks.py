@@ -79,10 +79,13 @@ public class FovMixin {
         return re.sub(r'(?m)^\s*@Accessor\("guiRenderState"\)\s+GuiRenderState momenton\$guiState\(\);\n', "\n", text)
     if file.stem == "ExportProgressOverlay":
         return text.replace("renderer.momenton$guiState()", "this.client.gameRenderer.getGameRenderState().guiRenderState")
+    if file.stem == "ReFlashMenuTimeline":
+        return text.replace('.getName().equals("drawString")', '.getName().equals("text")')
     if file.stem == "ExportGameRendererMixin":
-        text = text.replace(
-            'target = "Lnet/minecraft/client/Minecraft;isWindowActive()Z"))',
-            'target = "Lnet/minecraft/client/Minecraft;isWindowActive()Z"), require = 0)')
+        start = text.index("   @ModifyExpressionValue(")
+        end = text.index("   @WrapWithCondition(", start)
+        text = text[:start] + text[end:]
+        text = text.replace("import com.llamalad7.mixinextras.injector.ModifyExpressionValue;\n", "")
         text = text.replace("ToastManager;render(", "ToastManager;extractRenderState(")
         text = text.replace("Screen;renderWithTooltipAndSubtitles(", "Screen;extractRenderStateWithTooltipAndSubtitles(")
         return re.sub(r'(@(?:WrapWithCondition|WrapOperation)\(\s+method = )"render\(Lnet/minecraft/client/DeltaTracker;Z\)V"',
