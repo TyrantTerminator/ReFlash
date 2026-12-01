@@ -1,9 +1,9 @@
 import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.ZipFile;
-import jdk.internal.org.objectweb.asm.ClassReader;
-import jdk.internal.org.objectweb.asm.Type;
-import jdk.internal.org.objectweb.asm.tree.*;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.*;
 
 class AuditMixins {
     static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";

@@ -36,6 +36,7 @@ jobs:
           PY
           jar=$(find snapshot -name 'reflash-0.19.109+26.1.2.jar' -print -quit)
           test -n "$jar"
-          java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
-               --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
-               ports/26.1.2/AuditMixins.java minecraft-client.jar "$jar"
+          for module in asm asm-tree; do
+            curl -fLsS --retry 3 "https://repo.maven.apache.org/maven2/org/ow2/asm/$module/9.9/$module-9.9.jar" -o "$module.jar"
+          done
+          java -classpath asm.jar:asm-tree.jar ports/26.1.2/AuditMixins.java minecraft-client.jar "$jar"
