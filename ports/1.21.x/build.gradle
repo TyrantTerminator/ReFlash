@@ -46,6 +46,7 @@ tasks.register('runPackagedClientGameTest', net.fabricmc.loom.task.prod.ClientPr
     mods.from(fixtureJar)
     jvmArgs.addAll('-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer',
                    '-Xmx2G', '-XX:ActiveProcessorCount=4')
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) })
     useXVFB = true
     runDir.set(layout.buildDirectory.dir('client-game-test'))
 }
