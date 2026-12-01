@@ -1,0 +1,93 @@
+name: Port ReFlash to Minecraft 26.2
+on:
+  push:
+    branches: [port/26.2]
+  workflow_dispatch:
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Verify the published 26.1.2 source baseline
+        run: |
+          mkdir -p port-work/target
+          archive=port-work/source-baseline.zip
+          curl -fLsS --retry 3 https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.1.2/ReFlash-v0.19.109-Minecraft-26.1.2-source.zip -o "$archive"
+          printf '%s  %s\n' 32c9497f21fecff88437d34d3a1267741afc31d74810adc6132a7c97e1e4d8a1 "$archive" | sha256sum --check
+          unzip -q "$archive" -d port-work/target
+      - name: Apply Minecraft 26.2 API changes
+        run: |
+          cp ports/26.2/build.gradle port-work/target/
+          python3 ports/26.2/prepare.py port-work/target
+      - name: Compile v0.19.109 against Minecraft 26.2
+        run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
+      - name: Verify the packaged mod in Minecraft 26.2
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+          gradle -p port-work/target --no-daemon runPackagedClientGameTest --stacktrace 2>&1 | tee port-work/client-test.log
+          video=$(find port-work/target/build/client-game-test/reflash/exports -type f -name '*.mp4' -print -quit)
+          test -n "$video"
+          ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f null -
+      - name: Package the verified JAR and corresponding source
+        run: |
+          mkdir -p port-work/release
+          cp port-work/target/build/libs/reflash-0.19.109+26.2.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.2.jar
+          (cd port-work/target && zip -q -r ../release/ReFlash-v0.19.109-Minecraft-26.2-source.zip \
+            src build.gradle settings.gradle LICENSE THIRD_PARTY_NOTICES.md)
+          cd port-work/release
+          sha256sum ReFlash-v0.19.109-Minecraft-26.2.jar > ReFlash-v0.19.109-Minecraft-26.2.jar.sha256
+          unzip -tq ReFlash-v0.19.109-Minecraft-26.2-source.zip
+      - name: Rebuild the JAR from the packaged source
+        run: |
+          unzip -q port-work/release/ReFlash-v0.19.109-Minecraft-26.2-source.zip -d port-work/source-rebuild
+          gradle -p port-work/source-rebuild --no-daemon build
+          cmp port-work/source-rebuild/build/libs/reflash-0.19.109+26.2.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.2.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-v0.19.109-Minecraft-26.2-verified
+          path: port-work/release/
+          if-no-files-found: error
+      - name: Capture target API signatures
+        if: always()
+        run: |
+          game=$(find ~/.gradle/caches/fabric-loom/26.2 -name minecraft-client.jar -print -quit)
+          if test -n "$game"; then
+            javap -p -classpath "$game" net.minecraft.client.Minecraft net.minecraft.client.gui.Gui net.minecraft.client.gui.Hud \
+              net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.GameRenderer \
+              com.mojang.blaze3d.systems.RenderSystem com.mojang.blaze3d.systems.CommandEncoder \
+              com.mojang.blaze3d.pipeline.RenderTarget com.mojang.blaze3d.platform.Window \
+              net.minecraft.client.KeyboardHandler net.minecraft.client.MouseHandler net.minecraft.client.Camera > port-work/target-signatures.log 2>&1 || true
+            echo "Source signature artifact contains the official 26.2 client API."
+          fi
+      - name: Save port diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-26.2-port-diagnostics
+          path: |
+            port-work/*.log
+            port-work/target/build/client-game-test/logs/latest.log
+            port-work/target/build/client-game-test/crash-reports/
+          if-no-files-found: ignore

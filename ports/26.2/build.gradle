@@ -1,0 +1,50 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.2'
+}
+version = '0.19.109+26.2'
+group = 'dev.reflash'
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    implementation 'net.fabricmc:fabric-loader:0.19.5'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.155.0+26.2'
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '500']
+}
+
+dependencies {
+    productionRuntimeMods 'net.fabricmc.fabric-api:fabric-api:0.155.0+26.2'
+}
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'reflash-client-test'
+        enableGameTests = false
+        enableClientGameTests = false
+    }
+}
+def fixtureJar = tasks.register('packagedClientTestJar', Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = 'client-test'
+}
+tasks.register('runPackagedClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    group = 'verification'
+    dependsOn fixtureJar
+    mods.from(fixtureJar)
+    jvmArgs.addAll('-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer',
+                   '-Xmx2G', '-XX:ActiveProcessorCount=4')
+    useXVFB = true
+    runDir.set(layout.buildDirectory.dir('client-game-test'))
+}
