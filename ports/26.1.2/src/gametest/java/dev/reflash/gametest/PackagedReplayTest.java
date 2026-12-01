@@ -28,7 +28,7 @@ public final class PackagedReplayTest implements FabricClientGameTest {
         var worldBuilder = context.worldBuilder().setUseConsistentSettings(false)
                 .adjustSettings(settings -> settings.setSeed("42"));
         try (TestSingleplayerContext world = worldBuilder.create()) {
-            world.getClientWorld().waitForChunksRender();
+            world.getClientLevel().waitForChunksRender();
             replay = record(context);
         }
         context.runOnClient(client -> {

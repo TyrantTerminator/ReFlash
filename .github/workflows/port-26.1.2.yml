@@ -34,9 +34,22 @@ jobs:
           curl -fLsS --retry 3 https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar -o port-work/intermediary.jar
           python3 ports/26.1.2/names.py port-work/mojang-client-mappings.txt
           python3 ports/26.1.2/identity_mappings.py port-work/intermediary.jar port-work/mapping/intermediary-as-named.jar
+      - uses: actions/cache/restore@v4
+        id: mapped-source
+        with:
+          path: port-work/mapping/remappedSrc
+          key: reflash-mojang-1.21.11-loom-1.18.2-${{ hashFiles('releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip', 'ports/26.1.2/identity_mappings.py') }}
       - name: Migrate Java and Mixin references to Mojang names
+        if: steps.mapped-source.outputs.cache-hit != 'true'
         run: |
           gradle -p port-work/mapping --no-daemon migrateMappings --mappings 'net.minecraft:mappings:1.21.11' --stacktrace 2>&1 | tee port-work/migrate.log
+      - uses: actions/cache/save@v4
+        if: steps.mapped-source.outputs.cache-hit != 'true'
+        with:
+          path: port-work/mapping/remappedSrc
+          key: ${{ steps.mapped-source.outputs.cache-primary-key }}
+      - name: Apply Minecraft 26.1.2 API changes
+        run: |
           mkdir -p port-work/target/src/main
           cp -R port-work/mapping/remappedSrc port-work/target/src/main/java
           cp -R port-work/mapping/src/main/resources port-work/target/src/main/
@@ -59,6 +72,21 @@ jobs:
           video=$(find port-work/target/build/client-game-test/reflash/exports -type f -name '*.mp4' -print -quit)
           test -n "$video"
           ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f null -
+      - name: Package the verified JAR and corresponding source
+        run: |
+          mkdir -p port-work/release
+          cp port-work/target/build/libs/reflash-0.19.109+26.1.2.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.1.2.jar
+          (cd port-work/target && zip -q -r ../release/ReFlash-v0.19.109-Minecraft-26.1.2-source.zip \
+            src build.gradle settings.gradle LICENSE THIRD_PARTY_NOTICES.md)
+          cd port-work/release
+          sha256sum ReFlash-v0.19.109-Minecraft-26.1.2.jar > ReFlash-v0.19.109-Minecraft-26.1.2.jar.sha256
+          unzip -tq ReFlash-v0.19.109-Minecraft-26.1.2-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-v0.19.109-Minecraft-26.1.2-verified
+          path: port-work/release/
+          if-no-files-found: error
       - name: Capture target signatures and remaining intermediary references
         if: always()
         run: |
