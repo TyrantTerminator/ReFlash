@@ -7,10 +7,10 @@ No second fabric.mod.json, nested jar, second entrypoint or external Momenton
 mod is installed. The complete corresponding GPL source is distributed separately.
 """
 from __future__ import annotations
+import argparse
 import json
 import os
 import struct
-import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -55,9 +55,10 @@ def rewrite_class_constants(raw: bytes) -> tuple[bytes,int]:
     out+=raw[off:]
     return bytes(out),changed
 
-def merge(target:Path,engine:Path):
+def merge(target: Path, engine: Path, *, compiled_from_source: bool = False):
     import hashlib
-    assert hashlib.sha256(engine.read_bytes()).hexdigest()==EXPECTED_SHA256,'Wrong GPL engine binary hash'
+    if not compiled_from_source and hashlib.sha256(engine.read_bytes()).hexdigest() != EXPECTED_SHA256:
+        raise ValueError("Wrong Momenton release binary SHA-256")
     with ZipFile(target) as z:
         ours={name:z.read(name) for name in z.namelist() if not name.endswith('/')}
     with ZipFile(engine) as z:
@@ -100,5 +101,10 @@ def merge(target:Path,engine:Path):
     print('PASS: one Fabric mod, no separate or nested Momenton dependency')
 
 if __name__=='__main__':
-    if len(sys.argv)!=3:raise SystemExit('Usage: merge_standalone_engine.py <remapped-reflash.jar> <momenton-1.0.0.jar>')
-    merge(Path(sys.argv[1]),Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("engine", type=Path)
+    parser.add_argument("--compiled-from-source", action="store_true",
+                        help="Use the remapped JAR built from the pinned Momenton source instead of the upstream release JAR")
+    args = parser.parse_args()
+    merge(args.target, args.engine, compiled_from_source=args.compiled_from_source)

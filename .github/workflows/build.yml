@@ -1,7 +1,7 @@
-name: ReFlash Vulkan Alpha CI
+name: ReFlash 1.21.11 source build
 on:
   push:
-    branches: [main]
+    branches: [main, rebuild/1.21.11]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -12,6 +12,13 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned Momenton source
+        uses: actions/checkout@v4
+        with:
+          repository: Relapzzz/momenton
+          ref: ea34c03a5e789c25481e999bf47ccdeb05aa6142
+          path: upstream-momenton
+          persist-credentials: false
       - name: Install Java 21
         uses: actions/setup-java@v4
         with:
@@ -30,21 +37,20 @@ jobs:
           gradle-version: '9.7.0'
       - name: Build remapped Fabric JAR
         run: gradle --no-daemon clean build --stacktrace
-      - name: Download pinned GPL engine binary for single-mod integration
+      - name: Compile and test Momenton from source
+        working-directory: upstream-momenton
+        run: gradle --no-daemon clean build -Ploom_version=1.18.2 --stacktrace
+      - name: Integrate the engine built from source
         run: |
-          mkdir -p build/upstream
-          curl --fail --location --retry 3 --retry-delay 2 \
-            https://github.com/Relapzzz/momenton/releases/download/v1.0.0/momenton-1.0.0.jar \
-            -o build/upstream/momenton-1.0.0.jar
-          echo '12f11462bed41428fed8f5f9d48a335f4af6df6302262acdade68e1d58423d75  build/upstream/momenton-1.0.0.jar' | sha256sum --check
-      - name: Integrate replay engine inside single ReFlash mod
-        run: python3 tools/merge_standalone_engine.py build/libs/reflash-0.11.4-vulkan-alpha.jar build/upstream/momenton-1.0.0.jar
-      - name: Download Momenton corresponding source for GPL redistribution
+          python3 tools/merge_standalone_engine.py --compiled-from-source \
+            build/libs/reflash-0.11.4-vulkan-alpha.jar \
+            upstream-momenton/build/libs/momenton-1.0.0.jar
+      - name: Archive the source used by both builds
         run: |
-          mkdir -p third-party-sources
-          curl --fail --location --retry 3 \
-            https://github.com/Relapzzz/momenton/archive/refs/tags/v1.0.0.zip \
-            -o third-party-sources/Momenton-1.0.0-source.zip
+          git archive --format=zip --prefix=ReFlash/ \
+            --output="$PWD/build/libs/ReFlash-v0.11.4-source.zip" HEAD
+          git -C upstream-momenton archive --format=zip --prefix=Momenton/ \
+            --output="$PWD/build/libs/Momenton-v1.0.0-source.zip" HEAD
       - name: Verify integrated standalone engine
         run: python3 tools/check_standalone_engine.py build/libs/reflash-0.11.4-vulkan-alpha.jar
       - name: Verify JAR metadata
@@ -54,11 +60,12 @@ jobs:
       - name: Upload alpha JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ReFlash-0.11.4-Direct-Recorder-alpha-UNTESTED
+          name: ReFlash-0.11.4-source-build
           path: |
             build/libs/reflash-0.11.4-vulkan-alpha.jar
             build/libs/reflash-0.11.4-vulkan-alpha.jar.sha256
-            third-party-sources/Momenton-1.0.0-source.zip
+            build/libs/ReFlash-v0.11.4-source.zip
+            build/libs/Momenton-v1.0.0-source.zip
             THIRD_PARTY_NOTICES.md
             LICENSE
           if-no-files-found: error

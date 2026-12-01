@@ -11,7 +11,8 @@ the engine's tick methods through ReFlash so its title screen, HUD and F9
 recording hotkey aren't installed. The underlying binary chunk encoding is still
 derived from Momenton; old `.momenton` archives may be converted non-destructively.
 
-The exact upstream source is included in the build artifact as a downloadable
-`Momenton-1.0.0-source.zip`. The modified source and the bytecode patch/merge
-scripts are included in ReFlash's complete corresponding source. Distribution
-of this combined work is under GPL-3.0-only and must preserve notices.
+The source-build workflow compiles the engine from the pinned Momenton v1.0.0
+source and archives that exact checkout as `Momenton-v1.0.0-source.zip`.
+The ReFlash archive includes the integration script and build workflow used to
+produce the combined JAR. Distribution of the combined work is under GPL-3.0-only
+and must preserve notices.
