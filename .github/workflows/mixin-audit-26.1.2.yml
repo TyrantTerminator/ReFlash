@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 46651253617 --name ReFlash-26.1.2-port-work --dir snapshot
+          gh run download 46653179625 --name ReFlash-26.1.2-port-work --dir snapshot
           python3 - <<'PY'
           import hashlib, json
           from urllib.request import urlopen

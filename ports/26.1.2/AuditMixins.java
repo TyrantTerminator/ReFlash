@@ -63,6 +63,31 @@ class AuditMixins {
             problems.add(location + " -> " + owner + "." + selector);
     }
 
+    static void checkCallSite(String label, String owner, List<?> selectors, AnnotationNode at, String target) {
+        if (!Set.of("INVOKE", "FIELD").contains(String.valueOf(arg(at, "value")))) return;
+        var node = game.get(owner);
+        if (node == null || selectors.isEmpty()) return;
+        Map<String, Integer> matches = new TreeMap<>();
+        for (var method : node.methods) {
+            int seen = 0;
+            for (var instruction : method.instructions) {
+                String actual = switch (instruction) {
+                    case MethodInsnNode call -> "L" + call.owner + ";" + call.name + call.desc;
+                    case FieldInsnNode field -> "L" + field.owner + ";" + field.name + ":" + field.desc;
+                    default -> "";
+                };
+                if (actual.equals(target) && (!(arg(at, "opcode") instanceof Integer opcode)
+                        || opcode == instruction.getOpcode())) seen++;
+            }
+            if (seen > 0) matches.put(method.name + method.desc, seen);
+        }
+        if (matches.entrySet().stream().noneMatch(entry -> selectors.stream()
+            .anyMatch(selector -> selector instanceof String value && (value.contains("(")
+                ? entry.getKey().equals(value) : entry.getKey().startsWith(value + "("))))) {
+            problems.add(label + " call site " + selectors + " -> " + target + " actual " + matches);
+        }
+    }
+
     static void inspect(String owner, ClassNode mixin) {
         for (var f : mixin.fields)
             for (var a : annotations(f.visibleAnnotations, f.invisibleAnnotations))
@@ -85,8 +110,10 @@ class AuditMixins {
                 for (var selector : many(arg(a, "method")))
                     if (selector instanceof String s) check(label + " method", owner, s);
                 for (var node : many(arg(a, "at")))
-                    if (node instanceof AnnotationNode at && arg(at, "target") instanceof String target)
+                    if (node instanceof AnnotationNode at && arg(at, "target") instanceof String target) {
                         check(label + " injection point", owner, target);
+                        checkCallSite(label, owner, many(arg(a, "method")), at, target);
+                    }
             }
     }
 
