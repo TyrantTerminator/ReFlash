@@ -125,3 +125,10 @@ for file in (project / "src/main/java").rglob("*.java"):
     if file.stem == "WorldSnapshot":
         source = source.replace("clocks.getTotalTicks(clock)", "clocks.getInstance(clock).totalTicks()")
     file.write_text(source, encoding="utf-8")
+
+fixture = project / "src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java"
+test = fixture.read_text(encoding="utf-8")
+test = test.replace("world.getClientLevel().waitForChunksRender();",
+                    "context.waitFor(client -> client.level != null && client.player != null\n"
+                    "                    && client.levelRenderer.hasRenderedAllSections(), 400);")
+fixture.write_text(test, encoding="utf-8")
