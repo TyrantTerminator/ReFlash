@@ -27,14 +27,14 @@ jobs:
           test "$actual" = "$BUILD_SHA success"
           gh run download "$BUILD_RUN" --name ReFlash-0.11.4-source-build --dir bundle
           cd bundle
-          sha256sum --check reflash-0.11.4-vulkan-alpha.jar.sha256
+          sha256sum --check build/libs/reflash-0.11.4-vulkan-alpha.jar.sha256
       - name: Create the draft with the binaries and corresponding source
         run: |
           gh release create v0.11.4 \
-            bundle/reflash-0.11.4-vulkan-alpha.jar \
-            bundle/reflash-0.11.4-vulkan-alpha.jar.sha256 \
-            bundle/ReFlash-v0.11.4-source.zip \
-            bundle/Momenton-v1.0.0-source.zip \
+            bundle/build/libs/reflash-0.11.4-vulkan-alpha.jar \
+            bundle/build/libs/reflash-0.11.4-vulkan-alpha.jar.sha256 \
+            bundle/build/libs/ReFlash-v0.11.4-source.zip \
+            bundle/build/libs/Momenton-v1.0.0-source.zip \
             bundle/THIRD_PARTY_NOTICES.md bundle/LICENSE \
             --draft --prerelease --target "$BUILD_SHA" \
             --title "ReFlash v0.11.4 alpha for Minecraft 1.21.11" \
