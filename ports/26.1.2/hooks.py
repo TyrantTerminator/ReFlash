@@ -10,7 +10,33 @@ HUD_METHODS = (
 
 def migrate_hooks(file, text):
     if file.stem == "ExportClientMixin":
-        return text.replace("advanceTime(JZ)I", "advanceGameTime(J)I").replace('method = "resizeDisplay"', 'method = "resizeGui"')
+        text = text.replace("advanceTime(JZ)I", "advanceGameTime(J)I").replace('method = "resizeDisplay"', 'method = "resizeGui"')
+        text = text.replace("import com.llamalad7.mixinextras.injector.ModifyReturnValue;",
+                            "import com.llamalad7.mixinextras.injector.ModifyReturnValue;\nimport com.llamalad7.mixinextras.injector.v2.WrapWithCondition;")
+        text = re.sub(r'(method = )"runTick"(?=,\s*at = @At\(value = "INVOKE", target = "(?:Lnet/minecraft/client/renderer/GameRenderer;render|Lcom/mojang/blaze3d/platform/FramerateLimitTracker;))',
+                      r'\1"renderFrame"', text)
+        text = re.sub(r'(momenton\$export(?:RenderStart|Frame)\()boolean tick, ', r'\1', text)
+        close = text.rfind("}")
+        text = text[:close] + """
+   @ModifyArg(method = "renderFrame", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/renderer/GameRenderer;update(Lnet/minecraft/client/DeltaTracker;Z)V"))
+   private DeltaTracker momenton$exportUpdateCounter(DeltaTracker counter) {
+      return ExportSession.counter(counter);
+   }
+
+   @ModifyArg(method = "renderFrame", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/renderer/GameRenderer;extract(Lnet/minecraft/client/DeltaTracker;Z)V"))
+   private DeltaTracker momenton$exportExtractionCounter(DeltaTracker counter) {
+      return ExportSession.counter(counter);
+   }
+
+   @WrapWithCondition(method = "pauseIfInactive", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/Minecraft;pauseGame(Z)V"))
+   private boolean momenton$suppressInactivePause(Minecraft client, boolean pauseMenu) {
+      return !ExportSession.isExporting();
+   }
+""" + text[close:]
+        return text
     if file.stem == "CameraMixin":
         text = text.replace('method = "setup"', 'method = "update"')
         text = re.sub(
@@ -18,7 +44,11 @@ def migrate_hooks(file, text):
             "net.minecraft.client.DeltaTracker deltaTracker, CallbackInfo info", text)
         text = text.replace("      PovDriver.driveLook(focusedEntity, tickProgress);",
             """      Camera camera = (Camera)(Object)this;
-      PovDriver.driveLook(camera.entity(), camera.getCameraEntityPartialTicks(deltaTracker));""")
+      if (camera.entity() != null) {
+         PovDriver.driveLook(camera.entity(), camera.getCameraEntityPartialTicks(deltaTracker));
+      }""")
+        text = text.replace('@Inject(method = "update", at = @At("TAIL"))',
+            '@Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;calculateFov(F)F"))')
         text = text.replace("PovDriver.pose(tickProgress)",
             "PovDriver.pose(((Camera)(Object)this).getCameraEntityPartialTicks(deltaTracker))")
         return text
@@ -28,19 +58,20 @@ def migrate_hooks(file, text):
     if file.stem == "FovMixin":
         return """package com.relapzz.momenton.mixin.client.playback;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.relapzz.momenton.playback.PovDriver;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = Camera.class, priority = 1500)
 public class FovMixin {
-    @ModifyReturnValue(method = "getFov", at = @At("RETURN"))
-    private float momenton$recordedFov(float fov) {
+    @ModifyExpressionValue(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;calculateFov(F)F"))
+    private float momenton$recordedFov(float fov, @Local(argsOnly = true) DeltaTracker tracker) {
         Camera camera = (Camera)(Object)this;
-        return PovDriver.fov(camera.getCameraEntityPartialTicks(Minecraft.getInstance().getDeltaTracker()), fov);
+        return PovDriver.fov(camera.getCameraEntityPartialTicks(tracker), fov);
     }
 }
 """
