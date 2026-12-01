@@ -1,0 +1,49 @@
+name: Publish ReFlash v0.19.109 for Minecraft 26.3
+on:
+  push:
+    branches: [stage/v0.19.109-26.3]
+    paths: ['.github/workflows/publish-v0.19.109-26.3.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '46723477709'
+      BUILD_SHA: 2be16e0c5a2a499a28d3e9b1eb697ff1ebc227e0
+      TAG: v0.19.109-mc26.3
+      BUNDLE: ReFlash-v0.19.109-Minecraft-26.3
+    steps:
+      - name: Download the artifacts from the verified port
+        run: |
+          gh run watch "$BUILD_RUN" --exit-status --interval 10
+          actual=$(gh run view "$BUILD_RUN" --json headSha,conclusion --jq '.headSha + " " + .conclusion')
+          test "$actual" = "$BUILD_SHA success"
+          gh run download "$BUILD_RUN" --name "$BUNDLE-verified" --dir bundle
+          cd bundle
+          sha256sum --check "$BUNDLE.jar.sha256"
+          unzip -tq "$BUNDLE-source.zip"
+          unzip -p "$BUNDLE.jar" fabric.mod.json | jq -e '.version == "0.19.109+26.3" and .depends.minecraft == "26.3" and .environment == "client"'
+      - name: Publish the GitHub beta
+        run: |
+          cat > release-notes.md <<'RELEASE_NOTES'
+          ReFlash v0.19.109 for Minecraft Java 26.3 uses RenderPearl for replay frame capture and SDL for keyboard and pointer input. This port keeps ReFlash’s World Replay, Window MP4, and optional Voice Enhancement (Beta). Voice Enhancement is off by default.
+          
+          ### Installation
+          
+          Use Minecraft 26.3, Java 25, Fabric Loader 0.19.5 or newer, and [Fabric API for 26.3](https://modrinth.com/mod/fabric-api/version/0.166.2%2B26.3). Install the JAR in your client’s mods folder and use a separate profile for Flashback or Momenton.
+          
+          ### Verification
+          
+          The Linux client test records and reopens a World Replay, checks recorded inventory during forward and backward seeks, and exports and decodes a 1440p30 MP4. The matching source ZIP rebuilds the JAR byte for byte. Physical Windows audio devices, Window MP4, VulkanMod, and cross-version replays are outside this verification. This port uses the RGBA frame readback path on OpenGL.
+          
+          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46723477709)
+          RELEASE_NOTES
+          gh release create "$TAG" "bundle/$BUNDLE.jar" "bundle/$BUNDLE-source.zip" "bundle/$BUNDLE.jar.sha256" \
+            --target "$BUILD_SHA" --prerelease --latest=false \
+            --title 'ReFlash v0.19.109 for Minecraft 26.3' --notes-file release-notes.md
