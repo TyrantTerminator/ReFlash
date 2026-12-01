@@ -4,6 +4,12 @@ The v0.19.109 rebuild compiles 363 top-level Java classes from editable source, 
 
 The release candidate rebuilt from an extracted copy of the ZIP has SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. That checksum identifies the source-built candidate. The public download is pending.
 
+## Download
+
+[ReFlash-v0.19.109-source.zip](ReFlash-v0.19.109-source.zip)
+
+This archive is the source paired with the rebuilt JAR identified above.
+
 ## Verification of the source-built JAR
 
 - Rebuilt the ZIP in a separate directory and verified identical JAR bytes.
