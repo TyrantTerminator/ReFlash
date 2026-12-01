@@ -32,6 +32,7 @@ jobs:
           cp ports/26.1.2/settings.gradle port-work/mapping/
           cp ports/26.1.2/mapping.gradle port-work/mapping/build.gradle
           curl -fLsS --retry 3 https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar -o port-work/intermediary.jar
+          python3 ports/26.1.2/names.py port-work/mojang-client-mappings.txt
           python3 ports/26.1.2/identity_mappings.py port-work/intermediary.jar port-work/mapping/intermediary-as-named.jar
       - name: Migrate Java and Mixin references to Mojang names
         run: |
@@ -42,7 +43,7 @@ jobs:
           cp port-work/mapping/{LICENSE,THIRD_PARTY_NOTICES.md} port-work/target/
           cp ports/26.1.2/settings.gradle port-work/target/
           cp ports/26.1.2/build.gradle port-work/target/
-          python3 ports/26.1.2/prepare.py port-work/target
+          python3 ports/26.1.2/prepare.py port-work/target port-work/intermediary.jar port-work/mojang-client-mappings.txt
       - name: Compile v0.19.109 against Minecraft 26.1.2
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
       - name: Capture target signatures and remaining intermediary references
@@ -57,12 +58,14 @@ jobs:
               'net.minecraft.client.DeltaTracker$Timer' net.minecraft.client.DeltaTracker \
               com.mojang.blaze3d.pipeline.DepthStencilState \
               > port-work/target-signatures.log 2>&1 || true
+            grep -E "clockManager|ClientboundSetTimePacket\(|getRain|DepthStencilState\(|advanceGameTime|DeltaTracker.Timer\(" port-work/target-signatures.log || true
           fi
           if test -d port-work/target/src/main/java; then
             grep -Poh '\b(class|field|method)_\d+\b' $(find port-work/target/src/main/java -name '*.java') \
               | sort | uniq -c | sort -nr > port-work/intermediary-references.log || true
             printf 'Remaining distinct intermediary identifiers: '
             wc -l < port-work/intermediary-references.log
+            head -35 port-work/intermediary-references.log
           fi
       - name: Save port diagnostics and sources
         if: always()

@@ -1,6 +1,7 @@
 """Prepare the post-remap sources and Fabric resources for Minecraft 26.1.2."""
 
 import json
+from names import translate_literals, load_names
 import re
 import sys
 from pathlib import Path
@@ -30,6 +31,7 @@ def migrate_gui(source):
     return source
 
 project = Path(sys.argv[1])
+names = load_names(Path(sys.argv[2]), Path(sys.argv[3]))
 src = project / "src/main/java"
 resources = project / "src/main/resources"
 if len(list(src.rglob("*.java"))) != 363:
@@ -41,7 +43,35 @@ for file in src.rglob("*.java"):
         "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper",
         "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper",
     ).replace("KeyBindingHelper", "KeyMappingHelper").replace("registerKeyBinding", "registerKeyMapping")
-    text = migrate_gui(text)
+    text = migrate_gui(translate_literals(text, names))
+    text = text.replace("ScreenEvents.afterRender(", "ScreenEvents.afterExtract(")
+    text = re.sub(r"\.displayClientMessage\(([^\n]*), true\);", r".sendOverlayMessage(\1);", text)
+    text = re.sub(r"\.displayClientMessage\(([^\n]*), false\);", r".sendSystemMessage(\1);", text)
+    if file.stem == "RecordedOptions101":
+        text = text.replace("var12.render(var4,", "var12.extractRenderState(var4,")
+    if file.stem == "FrameGrabber":
+        text = text.replace("import com.mojang.blaze3d.platform.DepthTestFunction;",
+                            "import com.mojang.blaze3d.platform.CompareOp;\nimport com.mojang.blaze3d.pipeline.DepthStencilState;")
+        text = re.sub(r"\.withDepthWrite\(false\)\s+\.withDepthTestFunction\(DepthTestFunction\.NO_DEPTH_TEST\)",
+                      ".withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))", text)
+    if file.stem == "ExportFrameCounter97":
+        text = text.replace("extends Timer", "extends net.minecraft.client.DeltaTracker.Timer")
+    if file.stem == "ServerStateSnapshot":
+        text = text.replace("world.getLevelData().isRaining()", "world.isRaining()")
+    if file.stem == "WorldSnapshot":
+        text = text.replace("new ClientboundSetTimePacket(world.getGameTime(), world.getDayTime(), true)", "snapshotClock(world)")
+        pos = text.rfind("}")
+        text = text[:pos] + """
+   private static ClientboundSetTimePacket snapshotClock(ClientLevel world) {
+      java.util.Map<net.minecraft.core.Holder<net.minecraft.world.clock.WorldClock>,
+          net.minecraft.world.clock.ClockNetworkState> updates = new java.util.HashMap<>();
+      var clocks = world.clockManager();
+      world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_CLOCK)
+          .listElements().forEach(clock -> updates.put(clock, new net.minecraft.world.clock.ClockNetworkState(
+              clocks.getTotalTicks(clock), clocks.getPartialTick(clock), 1.0f)));
+      return new ClientboundSetTimePacket(world.getGameTime(), updates);
+   }
+""" + text[pos:]
     text = text.replace("net.minecraft.client.gui.render.state.", "net.minecraft.client.renderer.state.gui.")
     text = text.replace("Screens.getButtons(", "Screens.getWidgets(")
     text = text.replace("ChunkPos.asLong(", "ChunkPos.pack(")
