@@ -55,3 +55,20 @@ jobs:
             grep -A 8 -E '@(Inject|WrapOperation|ModifyExpressionValue|Redirect|ModifyArg|Accessor|Invoker)|public static .*draw\(' "$path" | head -110
           done
           grep -r -nE 'callGetFov|momenton\$guiState' snapshot/target/src/main/java | head -25 || true
+          javap -p -c -classpath minecraft-client.jar net.minecraft.client.Minecraft net.minecraft.client.Camera net.minecraft.client.renderer.GameRenderer > exact-bytecode.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          owner = method = ''
+          for line in Path('exact-bytecode.log').read_text().splitlines():
+              if line.startswith('public class '):
+                  owner = line.split()[2].rsplit('.', 1)[-1]
+              if re.match(r'^  (public|private|protected).*\(.*\);$', line):
+                  method = line.strip().rsplit('(', 1)[0].split()[-1]
+              if '//' not in line:
+                  continue
+              if owner == 'Minecraft' and re.search(r'(advanceGameTime|GameRenderer\.(update|extract|render)|FramerateLimit|updatePauseState|isWindowActive|pauseGame)', line):
+                  print(owner, method, line.strip())
+              if owner in ('GameRenderer', 'Camera') and re.search(r'(getFov|fov:|isWindowActive|pauseGame)', line, re.I):
+                  print(owner, method, line.strip())
+          PY
