@@ -87,6 +87,8 @@ public class FovMixin {
         text = text.replace("Screen;renderWithTooltipAndSubtitles(", "Screen;extractRenderStateWithTooltipAndSubtitles(")
         return re.sub(r'(@(?:WrapWithCondition|WrapOperation)\(\s+method = )"render\(Lnet/minecraft/client/DeltaTracker;Z\)V"',
                       r'\1"extractGui"', text)
+    if file.stem == "ScreenCursorMixin":
+        return text.replace('method = "render(Lnet/minecraft/client/DeltaTracker;Z)V"', 'method = "extractGui"')
     if file.stem == "SoundEngineMixin":
         return (text.replace("openDeviceOrFallback(Ljava/lang/String;)J", "openDeviceOrFallback(Ljava/lang/String;Ljava/lang/String;)J")
                 .replace("String deviceSpecifier, Operation<Long> original", "String deviceSpecifier, String fallbackDevice, Operation<Long> original")
