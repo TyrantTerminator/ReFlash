@@ -44,6 +44,7 @@ tasks.register('runPackagedClientGameTest', net.fabricmc.loom.task.prod.ClientPr
     dependsOn fixtureJar
     mods.from(fixtureJar)
     jvmArgs.addAll('-Xmx2G', '-XX:ActiveProcessorCount=4')
+    programArgs.addAll('--graphicsBackend', 'opengl')
     useXVFB = true
     runDir.set(layout.buildDirectory.dir('client-game-test'))
 }
