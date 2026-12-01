@@ -10,6 +10,10 @@ ReFlash gives you two ways to record Minecraft. Use **World Replay** when you wa
 
 **Voice Enhancement (Beta)** is optional and off by default. It can change the tone and level of your voice during export. If processing makes your recording sound worse, leave it off. Try the five-second Before/After audition in **Audio Sources → Mic Quality**.
 
+## What’s new since v0.11.4
+
+This update brings historical HUD and menu playback to World Replay, a preview and encoding controls to Export Studio, and optional Voice Enhancement with a Before/After audition. The [release notes](README.md) cover the changes and runtime requirements.
+
 ## Version settings
 
 | Modrinth field | Value |

@@ -6,11 +6,13 @@
 - [Modrinth listing draft](MODRINTH.md)
 - [Source availability](SOURCE.md)
 
-## Changes since v0.19.107
+## What’s new since v0.11.4
 
-- World Replay follows recorded inventory and chat transitions, including after a seek. This fixes a case where a modded inventory stayed open after its recorded close.
-- Optional Voice Enhancement improves quiet speech, softens sharp S sounds, and uses separate peak control for mic and combined tracks. It starts off and asks for opt-in. Results depend on the recording.
-- The five-second Before/After audition uses the same updated processing. Existing replay files can be re-exported with their recorded UI transitions.
+- **World Replay** saves gameplay for later playback and export. It can reproduce supported inventory, chat and settings transitions, including after a seek. Newer recordings can preserve supported HUD details such as the clock and server TPS.
+- **Window MP4** captures the Minecraft window as displayed on supported Windows setups, including the cursor, chat and modded menus. Use it when the original screen pixels matter.
+- **Export Studio** provides an in-process preview with controls for video quality, frame rate and encoding. The preview and video use the same image orientation.
+- **Audio** uses recorded timing to align the microphone and desktop tracks during replay export. Optional **Voice Enhancement (Beta)** offers a five-second Before/After audition, three strengths, and processing that lifts quiet speech and softens harsh S sounds. It is off by default.
+- **Replay compatibility** retains the existing archive format. Re-exporting an existing recording can apply the new inventory transition handling where the recording contains the necessary data.
 
 ## Tested candidate
 
