@@ -33,6 +33,7 @@ jobs:
       - name: Apply Minecraft 26.3 API changes
         run: |
           cp ports/26.3/build.gradle port-work/target/
+          cp -R ports/26.3/src/gametest/. port-work/target/src/gametest/
           python3 ports/26.3/prepare.py port-work/target
       - name: Compile v0.19.109 against Minecraft 26.3
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
