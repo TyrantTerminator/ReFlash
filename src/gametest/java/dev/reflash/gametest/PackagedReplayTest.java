@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -24,7 +25,9 @@ public final class PackagedReplayTest implements FabricClientGameTest {
             client.options.renderDistance().set(4);
             client.options.simulationDistance().set(5);
         });
-        try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false).create()) {
+        var worldBuilder = context.worldBuilder().setUseConsistentSettings(false)
+                .adjustSettings(settings -> settings.setSeed("42"));
+        try (TestSingleplayerContext world = worldBuilder.create()) {
             world.getClientWorld().waitForChunksRender();
             if (!FabricLoader.getInstance().isModLoaded("reflash")) {
                 System.out.println("ReFlash control: unmodified Fabric test world loaded");
@@ -38,7 +41,12 @@ public final class PackagedReplayTest implements FabricClientGameTest {
         context.waitFor(client -> ReFlashReplayBridge.isInReplay() && client.level != null, 400);
         context.waitTicks(20);
         System.out.println("ReFlash: recorded and played back " + replay.getFileName());
-        export(context, replay);
+        try {
+            export(context, replay);
+        } finally {
+            context.runOnClient(client -> client.disconnect(new TitleScreen(), false));
+        }
+        context.waitFor(client -> client.getConnection() == null && !ReFlashReplayBridge.isInReplay());
     }
 
     private Path record(ClientGameTestContext context) {
