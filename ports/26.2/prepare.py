@@ -66,6 +66,10 @@ for file in (project / "src").rglob("*.java"):
         source = source.replace("OptionalInt", "Optional")
         source = source.replace("pass.draw(0, 3)", "pass.draw(3, 1, 0, 0)")
         source = source.replace("RenderSystem.getDevice().createCommandEncoder().mapBuffer(buffer, true, false)", "buffer.map(true, false)")
+        source = source.replace("      } else if (args.contains(",
+                                '      } else if ("Vulkan".equals(RenderSystem.getDevice().getDeviceInfo().backendName())) {\n'
+                                '         return args.contains("%INPUT%") ? FrameFormat.NV12_FROM_RGBA : FrameFormat.RGBA_TOP_DOWN;\n'
+                                "      } else if (args.contains(")
     if file.stem == "ExportProgressOverlay":
         source = source.replace("import net.minecraft.client.renderer.fog.FogRenderer.FogMode;\n", "")
         source = source.replace("render(renderer.momenton$fogRenderer().getBuffer(FogMode.NONE))", "render()")
