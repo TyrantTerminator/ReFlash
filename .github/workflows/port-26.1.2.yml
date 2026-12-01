@@ -3,6 +3,9 @@ on:
   push:
     branches: [port/26.1.2]
   workflow_dispatch:
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
 jobs:
@@ -42,6 +45,25 @@ jobs:
           python3 ports/26.1.2/prepare.py port-work/target
       - name: Compile v0.19.109 against Minecraft 26.1.2
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
+      - name: Capture target signatures and remaining intermediary references
+        if: always()
+        run: |
+          game=$(find ~/.gradle/caches/fabric-loom/26.1.2 -name minecraft-client.jar -print -quit)
+          if test -n "$game"; then
+            javap -classpath "$game" \
+              net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.screens.Screen \
+              net.minecraft.client.Minecraft net.minecraft.world.level.ChunkPos \
+              net.minecraft.network.protocol.game.ClientboundSetTimePacket \
+              'net.minecraft.client.DeltaTracker$Timer' net.minecraft.client.DeltaTracker \
+              com.mojang.blaze3d.pipeline.DepthStencilState \
+              > port-work/target-signatures.log 2>&1 || true
+          fi
+          if test -d port-work/target/src/main/java; then
+            grep -Poh '\b(class|field|method)_\d+\b' $(find port-work/target/src/main/java -name '*.java') \
+              | sort | uniq -c | sort -nr > port-work/intermediary-references.log || true
+            printf 'Remaining distinct intermediary identifiers: '
+            wc -l < port-work/intermediary-references.log
+          fi
       - name: Save port diagnostics and sources
         if: always()
         uses: actions/upload-artifact@v4
