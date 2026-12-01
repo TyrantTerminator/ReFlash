@@ -2,6 +2,7 @@
 
 import json
 from names import translate_literals, load_names
+from hooks import migrate_hooks
 import re
 import sys
 from pathlib import Path
@@ -85,7 +86,10 @@ for file in src.rglob("*.java"):
     if file.stem == "OfflineConnection":
         text = text.replace("new ChunkPos(pos)", "ChunkPos.unpack(pos)")
     text = text.replace(".resizeDisplay()", ".resizeGui()")
-    file.write_text(text, encoding="utf-8")
+    if file.stem == "GameRendererInvoker":
+        file.unlink()
+    else:
+        file.write_text(migrate_hooks(file, text), encoding="utf-8")
 
 (resources / "META-INF/MANIFEST.MF").unlink(missing_ok=True)
 metadata = resources / "fabric.mod.json"
@@ -96,4 +100,8 @@ mod["depends"]["java"] = ">=25"
 mod["depends"]["fabricloader"] = ">=0.19.5"
 metadata.write_text(json.dumps(mod, indent=2) + "\n")
 for file in resources.glob("*.mixins.json"):
-    file.write_text(file.read_text().replace('"JAVA_21"', '"JAVA_25"'))
+    mixins = json.loads(file.read_text())
+    mixins["compatibilityLevel"] = "JAVA_25"
+    if "client.GameRendererInvoker" in mixins.get("client", []):
+        mixins["client"].remove("client.GameRendererInvoker")
+    file.write_text(json.dumps(mixins, indent=2) + "\n")
