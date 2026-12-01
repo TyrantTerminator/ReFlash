@@ -68,7 +68,7 @@ for file in src.rglob("*.java"):
       var clocks = world.clockManager();
       world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_CLOCK)
           .listElements().forEach(clock -> updates.put(clock, new net.minecraft.world.clock.ClockNetworkState(
-              clocks.getTotalTicks(clock), clocks.getPartialTick(clock), 1.0f)));
+              clocks.getTotalTicks(clock), 0.0f, 1.0f)));
       return new ClientboundSetTimePacket(world.getGameTime(), updates);
    }
 """ + text[pos:]
@@ -87,6 +87,7 @@ for file in src.rglob("*.java"):
     text = text.replace(".resizeDisplay()", ".resizeGui()")
     file.write_text(text, encoding="utf-8")
 
+(resources / "META-INF/MANIFEST.MF").unlink(missing_ok=True)
 metadata = resources / "fabric.mod.json"
 mod = json.loads(metadata.read_text())
 mod["version"] = "0.19.109+26.1.2"
