@@ -1,0 +1,54 @@
+name: Port ReFlash to Minecraft 26.1.2
+on:
+  push:
+    branches: [port/26.1.2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Verify the 1.21.11 source baseline
+        run: |
+          archive=releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip
+          printf '%s  %s\n' 2f280f80d7aacb5543a20154b41bb32bfe3f8ccc9727440558b8818999766dd3 "$archive" | sha256sum --check
+          unzip -q "$archive" -d port-work
+          mv port-work/ReFlash-v0.19.109-source port-work/mapping
+          cp ports/26.1.2/settings.gradle port-work/mapping/
+          cp ports/26.1.2/mapping.gradle port-work/mapping/build.gradle
+          curl -fLsS --retry 3 https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar -o port-work/intermediary.jar
+          python3 ports/26.1.2/identity_mappings.py port-work/intermediary.jar port-work/mapping/intermediary-as-named.jar
+      - name: Migrate Java and Mixin references to Mojang names
+        run: |
+          gradle -p port-work/mapping --no-daemon migrateMappings --mappings 'net.minecraft:mappings:1.21.11' --stacktrace 2>&1 | tee port-work/migrate.log
+          mkdir -p port-work/target/src/main
+          cp -R port-work/mapping/remappedSrc port-work/target/src/main/java
+          cp -R port-work/mapping/src/main/resources port-work/target/src/main/
+          cp port-work/mapping/{LICENSE,THIRD_PARTY_NOTICES.md} port-work/target/
+          cp ports/26.1.2/settings.gradle port-work/target/
+          cp ports/26.1.2/build.gradle port-work/target/
+          python3 ports/26.1.2/prepare.py port-work/target
+      - name: Compile v0.19.109 against Minecraft 26.1.2
+        run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
+      - name: Save port diagnostics and sources
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-26.1.2-port-work
+          path: |
+            port-work/*.log
+            port-work/target/src/
+            port-work/target/build/libs/
+          if-no-files-found: ignore
