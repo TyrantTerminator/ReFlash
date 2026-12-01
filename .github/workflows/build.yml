@@ -57,31 +57,23 @@ jobs:
         run: python3 tools/verify_jar.py build/libs/reflash-0.11.4-vulkan-alpha.jar
       - name: SHA-256 checksum
         run: sha256sum build/libs/reflash-0.11.4-vulkan-alpha.jar > build/libs/reflash-0.11.4-vulkan-alpha.jar.sha256
-      - name: Use Java 21 for the Minecraft runtime
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Set up the Minecraft client smoke test
+      - name: Install the virtual display for the Minecraft test
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xdotool libgl1-mesa-dri
-          python3 -m venv "$RUNNER_TEMP/reflash-test"
-          "$RUNNER_TEMP/reflash-test/bin/pip" install minecraft-launcher-lib==8.0
-      - name: Start the packaged mod in a real Fabric client
-        timeout-minutes: 12
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Record and open a replay in a real Fabric client
+        timeout-minutes: 15
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
-        run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" \
-            "$RUNNER_TEMP/reflash-test/bin/python" tools/smoke_fabric_client.py \
-            build/libs/reflash-0.11.4-vulkan-alpha.jar build/client-smoke
+        run: gradle --no-daemon runPackagedClientGameTest --stacktrace
       - name: Save the Fabric client log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ReFlash-1.21.11-client-log
-          path: build/client-smoke/client.log
+          path: |
+            build/client-game-test/logs/latest.log
+            build/client-game-test/crash-reports/
           if-no-files-found: ignore
       - name: Upload source-build candidate
         uses: actions/upload-artifact@v4

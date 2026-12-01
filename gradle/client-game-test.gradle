@@ -1,0 +1,45 @@
+import net.fabricmc.loom.task.RemapJarTask
+import net.fabricmc.loom.task.prod.ClientProductionRunTask
+
+dependencies {
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "reflash-client-test"
+        enableGameTests = false
+        enableClientGameTests = false
+    }
+}
+
+def fixtureJar = tasks.register("clientGameTestJar", Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = "client-test-dev"
+}
+def remappedFixture = tasks.register("remapClientGameTestJar", RemapJarTask) {
+    inputFile.set(fixtureJar.flatMap { it.archiveFile })
+    archiveClassifier = "client-test"
+    addNestedDependencies = false
+}
+def testRunDir = layout.buildDirectory.dir("client-game-test")
+def clearTestRunDir = tasks.register("clearPackagedClientGameTest", Delete) {
+    delete testRunDir
+}
+
+tasks.register("runPackagedClientGameTest", ClientProductionRunTask) {
+    group = "verification"
+    description = "Record a replay using the integrated production JAR in a real Fabric client"
+    dependsOn clearTestRunDir, remappedFixture
+    // Resolve the already integrated artifact as a file. A task dependency on
+    // remapJar would replace it with the unintegrated ReFlash-only output.
+    mods.setFrom(files(tasks.named("remapJar").flatMap { it.archiveFile }.get().asFile),
+                 configurations.productionRuntimeMods, remappedFixture)
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    })
+    jvmArgs.addAll("-Dfabric.client.gametest", "-Xmx2G")
+    useXVFB = true
+    runDir.set(testRunDir)
+}
