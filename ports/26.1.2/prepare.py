@@ -48,6 +48,12 @@ for file in src.rglob("*.java"):
     text = text.replace("ScreenEvents.afterRender(", "ScreenEvents.afterExtract(")
     text = re.sub(r"\.displayClientMessage\(([^\n]*), true\);", r".sendOverlayMessage(\1);", text)
     text = re.sub(r"\.displayClientMessage\(([^\n]*), false\);", r".sendSystemMessage(\1);", text)
+    if file.stem in {"ReFlashAboutUI42", "ReFlashAboutUI60"}:
+        text = text.replace("Fabric 1.21.11", "Fabric 26.1.2").replace("FABRIC 1.21.11", "FABRIC 26.1.2")
+        text = text.replace("v0.17.66  |  Fabric 26.1.2", "v0.19.109  |  Fabric 26.1.2")
+    if file.stem == "DiagnosticsReport":
+        text = text.replace(r"ReFlash version: 0.11.0-vulkan-alpha\nMinecraft target: 1.21.11 Fabric",
+                            r"ReFlash version: 0.19.109+26.1.2\nMinecraft target: 26.1.2 Fabric")
     if file.stem == "RecordedOptions101":
         text = text.replace("var12.render(var4,", "var12.extractRenderState(var4,")
     if file.stem == "FrameGrabber":
@@ -95,6 +101,7 @@ for file in src.rglob("*.java"):
 metadata = resources / "fabric.mod.json"
 mod = json.loads(metadata.read_text())
 mod["version"] = "0.19.109+26.1.2"
+mod["description"] = "ReFlash recording and replay export for Minecraft 26.1.2 on Fabric."
 mod["depends"]["minecraft"] = "26.1.2"
 mod["depends"]["java"] = ">=25"
 mod["depends"]["fabricloader"] = ">=0.19.5"
