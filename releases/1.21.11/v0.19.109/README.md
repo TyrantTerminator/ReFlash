@@ -1,6 +1,6 @@
 # ReFlash v0.19.109 for Minecraft 1.21.11
 
-**Public release pending.** The candidate JAR has been tested. The complete source needed to distribute it is still being recovered.
+**Public release pending.** The JAR rebuilt from the recovered source has passed replay, export and audio verification.
 
 - [Changelog and verification](CHANGELOG.md)
 - [Modrinth listing draft](MODRINTH.md)
@@ -14,16 +14,16 @@
 - **Audio** uses recorded timing to align the microphone and desktop tracks during replay export. Optional **Voice Enhancement (Beta)** offers a five-second Before/After audition, three strengths, and processing that lifts quiet speech and softens harsh S sounds. It is off by default.
 - **Replay compatibility** retains the existing archive format. Re-exporting an existing recording can apply the new inventory transition handling where the recording contains the necessary data.
 
-## Tested candidate
+## Source-built candidate
 
 | Field | Value |
 | --- | --- |
 | Artifact | `ReFlash-v0.19.109.jar` |
-| SHA-256 | `007ce36cf5b972f652f5169d2ff716d4b6a136349f8bf9413af3e1a58c61cc43` |
+| SHA-256 | `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783` |
 | Game | Minecraft Java Edition 1.21.11 |
 | Loader | Fabric Loader 0.19.3 or newer |
 | Dependencies | Fabric API for 1.21.11, Java 21 |
 | Environment | Client |
 | License | GPL-3.0-only |
 
-Verification included 145 automated export cases, an in-game 720p30 World Replay export, and a virtual microphone audition. The inventory fix was verified with FastClient HUD and a test mod that substitutes the inventory screen. A physical Windows microphone and the original affected installation were outside the test environment.
+The source-built JAR exported a 585-frame 720p30 replay in Minecraft, passed inventory and seek checks, and produced 145 audio exports that FFmpeg decoded. See the [source and verification details](SOURCE.md).

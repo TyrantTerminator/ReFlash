@@ -4,7 +4,7 @@ ReFlash is a client-side recorder and replay exporter for Minecraft Java Edition
 
 ## Minecraft 1.21.11
 
-**ReFlash v0.19.109** is the next planned release for Minecraft 1.21.11. It brings the recording, replay, export and audio improvements since the v0.11.4 alpha into one update. The public JAR is pending source recovery.
+**ReFlash v0.19.109** is the next planned release for Minecraft 1.21.11. It brings the recording, replay, export and audio improvements since the v0.11.4 alpha into one update. The source rebuild has passed replay and audio tests. Public publication is pending.
 
 | Requirement | Version |
 | --- | --- |

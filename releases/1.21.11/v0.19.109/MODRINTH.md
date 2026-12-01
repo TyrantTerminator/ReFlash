@@ -29,4 +29,4 @@ This update brings historical HUD and menu playback to World Replay, a preview a
 
 Requires Java 21 and Fabric Loader 0.19.3 or newer. Use a profile without separate Flashback or Momenton installations. ReFlash includes its own modified Momenton engine. Credits go to Tyrant Terminator, Relapzzz and the Momenton contributors.
 
-Use the corresponding source URL and version JAR after the [source gap](SOURCE.md) is resolved. See the [changelog](CHANGELOG.md) for the version listing.
+Use the source ZIP paired with the rebuilt JAR and the [source verification](SOURCE.md). The [release notes](README.md) summarize the public version.

@@ -1,9 +1,15 @@
 # Source for v0.19.109
 
-The [v0.19.109 source overlay](source-overlay/) includes the latest Java sources and build script. It reproduces the release candidate given the pinned, previously compiled v0.18.102 JAR. A build of v0.19.109 from complete modifiable source remains pending.
+The v0.19.109 rebuild compiles 363 top-level Java classes from editable source, including the modified Momenton engine, without using an older compiled ReFlash or Momenton JAR. The source ZIP includes the Java, resources, notices and build script. The recovered project incorporates saved source and code reconstructed from the historical JAR.
 
-The available record includes the [original Momenton v1.0.0 sources](../../../third-party-sources/Momenton-v1.0.0-original-source.zip), the historical v0.11.4 Gradle project, and a [v0.17.74 source recovery audit](https://github.com/TyrantTerminator/ReFlash/blob/source-publication-v0.17.74/docs/source-publication/v0.17.74-status.md). The older audit records gaps in the v0.11.4 to v0.15.60 development period. The recovered v0.17.68, v0.17.67 and v0.17.66 overlays still require the already modified v0.17.67, v0.17.66 and v0.17.65 JARs, respectively. The recovered v0.15.60 overlay depends on the v0.15.59 JAR. The separate v0.15.60 ZIP contains the compiled mod, a changelog and its readme.
+The release candidate rebuilt from an extracted copy of the ZIP has SHA-256 `0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783`. That checksum identifies the source-built candidate. The public download is pending.
 
-A name inventory of the current candidate against working files and 45 historical source archives found 109 Java source names matching the 248 top-level ReFlash classes in the JAR. The remaining 139 had no match in that inventory. A matching name alone cannot establish that the source corresponds to the compiled class. Momenton source needs the same comparison, including changes made for ReFlash.
+## Verification of the source-built JAR
 
-The public release requires a complete corresponding source package with the scripts needed to build the combined mod. If the original sources cannot be recovered, the release build needs to come from a replacement implementation with complete source and pass its own runtime verification.
+- Rebuilt the ZIP in a separate directory and verified identical JAR bytes.
+- Loaded the JAR in Minecraft Java 1.21.11 with Fabric and exported a 585-frame 720p30 World Replay. FFmpeg decoded the MP4, and all seven sampled inventory transitions matched the fixture.
+- Exercised forward and backward seeking, snapshot jumps, recorded chat and the viewer's inventory and settings behavior in Minecraft.
+- Ran 145 audio export cases covering World Replay, native replay audio and Window MP4 muxing. FFmpeg decoded audio from every case.
+- Physical Windows capture devices and VulkanMod on GPU hardware were outside this verification.
+
+The original candidate had SHA-256 `007ce36cf5b972f652f5169d2ff716d4b6a136349f8bf9413af3e1a58c61cc43`. Its [historical source overlay](source-overlay/) uses an older binary as input. The source ZIP pairs with the new rebuild. [Earlier source audit](https://github.com/TyrantTerminator/ReFlash/blob/6d120448f713cbf51e1433514d6954a586bb26dc/releases/1.21.11/v0.19.109/SOURCE.md)
