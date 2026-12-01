@@ -16,6 +16,13 @@ ReFlash is a client-side recorder and replay exporter for Minecraft Java Edition
 
 The JAR integrates a modified Momenton engine. Use a profile without separate Flashback or Momenton installations.
 
+## Minecraft 26.1.2
+
+**ReFlash v0.19.109** is available as a beta for Minecraft 26.1.2 on Fabric. It requires Java 25, Fabric Loader 0.19.5 or newer, and Fabric API for Minecraft 26.1.2.
+
+- [Download the 26.1.2 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.1.2/ReFlash-v0.19.109-Minecraft-26.1.2.jar)
+- [Release notes, source and verification](releases/26.1.2/v0.19.109/)
+
 ## Recording and exporting
 
 Open ReFlash Studio from the in-game menu. Use **World Replay** to keep a replay file for playback and export, or **Window MP4** for a direct screen recording. ReFlash Studio manages recordings and export settings.
