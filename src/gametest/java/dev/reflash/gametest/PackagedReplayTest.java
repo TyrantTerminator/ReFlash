@@ -17,7 +17,19 @@ import java.util.zip.ZipFile;
 public final class PackagedReplayTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
-        Path replay = record(context);
+        Path replay;
+        context.runOnClient(client -> {
+            client.options.renderDistance().set(4);
+            client.options.simulationDistance().set(5);
+        });
+        try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false).create()) {
+            world.getClientWorld().waitForChunksRender();
+            if (!FabricLoader.getInstance().isModLoaded("reflash")) {
+                System.out.println("ReFlash control: unmodified Fabric test world loaded");
+                return;
+            }
+            replay = record(context);
+        }
         context.runOnClient(client -> {
             require(ReFlashReplayBridge.openReplay(client, replay), "Could not open the recorded replay");
         });
@@ -28,20 +40,18 @@ public final class PackagedReplayTest implements FabricClientGameTest {
 
     private Path record(ClientGameTestContext context) {
         Path folder = ReFlashReplayBridge.replayFolder(FabricLoader.getInstance().getGameDir());
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientWorld().waitForChunksRender();
-            context.runOnClient(client -> {
-                require(ReFlashReplayBridge.backendPresent(), "Embedded replay engine is unavailable");
-                ReFlashClient.preferences().setRecordingMode(Preferences.RecordingMode.REPLAY_DATA);
-                require(ReFlashClient.toggleRecording(client), "Could not start World Replay recording");
-            });
-            context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 40, 400);
-            context.runOnClient(client -> {
-                require(ReFlashClient.toggleRecording(client), "Could not stop World Replay recording");
-            });
-            context.waitFor(client -> findCompletedReplay(folder) != null, 400);
-            return findCompletedReplay(folder);
-        }
+
+        context.runOnClient(client -> {
+            require(ReFlashReplayBridge.backendPresent(), "Embedded replay engine is unavailable");
+            ReFlashClient.preferences().setRecordingMode(Preferences.RecordingMode.REPLAY_DATA);
+            require(ReFlashClient.toggleRecording(client), "Could not start World Replay recording");
+        });
+        context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 40, 400);
+        context.runOnClient(client -> {
+            require(ReFlashClient.toggleRecording(client), "Could not stop World Replay recording");
+        });
+        context.waitFor(client -> findCompletedReplay(folder) != null, 400);
+        return findCompletedReplay(folder);
     }
 
     private Path findCompletedReplay(Path folder) {

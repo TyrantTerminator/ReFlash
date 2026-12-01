@@ -67,7 +67,8 @@ def remappedFixture = tasks.register("remapClientGameTestJar", net.fabricmc.loom
     archiveClassifier = "client-test"
     addNestedDependencies = false
 }
-def testRunDir = layout.buildDirectory.dir("client-game-test")
+def runControl = providers.gradleProperty("fabricWorldControl").isPresent()
+def testRunDir = layout.buildDirectory.dir(runControl ? "client-game-test-control" : "client-game-test")
 def clearTestRunDir = tasks.register("clearPackagedClientGameTest", Delete) {
     delete testRunDir
 }
@@ -78,12 +79,14 @@ tasks.register("runPackagedClientGameTest", net.fabricmc.loom.task.prod.ClientPr
     dependsOn clearTestRunDir, remappedFixture
     // Resolve the already integrated artifact as a file. A task dependency on
     // remapJar would replace it with the unintegrated ReFlash-only output.
-    mods.setFrom(files(tasks.named("remapJar").flatMap { it.archiveFile }.get().asFile),
-                 configurations.productionRuntimeMods, remappedFixture)
+    mods.setFrom(configurations.productionRuntimeMods, remappedFixture)
+    if (!runControl) {
+        mods.from(files(tasks.named("remapJar").flatMap { it.archiveFile }.get().asFile))
+    }
     javaLauncher.set(javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(21)
     })
-    jvmArgs.addAll("-Dfabric.client.gametest", "-Xmx2G")
+    jvmArgs.addAll("-Dfabric.client.gametest", "-Xmx2G", "-XX:ActiveProcessorCount=4")
     useXVFB = true
     runDir.set(testRunDir)
 }

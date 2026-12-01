@@ -62,11 +62,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Record and open a replay in a real Fabric client
+        id: replay-game-test
         timeout-minutes: 15
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
         run: gradle --no-daemon runPackagedClientGameTest --stacktrace
-      - name: Save the Fabric client log
+      - name: Compare singleplayer world loading without ReFlash after a failed replay test
+        if: failure() && steps.replay-game-test.outcome == 'failure'
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
+        run: gradle --no-daemon runPackagedClientGameTest -PfabricWorldControl --stacktrace
+      - name: Save the Fabric client logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -74,6 +85,7 @@ jobs:
           path: |
             build/client-game-test/logs/latest.log
             build/client-game-test/crash-reports/
+            build/client-game-test-control/logs/latest.log
           if-no-files-found: ignore
       - name: Upload source-build candidate
         uses: actions/upload-artifact@v4

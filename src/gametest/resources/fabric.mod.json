@@ -9,6 +9,6 @@
     ]
   },
   "depends": {
-    "reflash": "*"
+    "fabric-api": "*"
   }
 }
