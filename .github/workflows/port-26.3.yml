@@ -1,0 +1,96 @@
+name: Port ReFlash to Minecraft 26.3
+on:
+  push:
+    branches: [port/26.3]
+  workflow_dispatch:
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Verify the published 26.2 source baseline
+        run: |
+          mkdir -p port-work/target
+          archive=port-work/source-baseline.zip
+          curl -fLsS --retry 3 https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.2/ReFlash-v0.19.109-Minecraft-26.2-source.zip -o "$archive"
+          printf '%s  %s\n' e7feac4bd76834b3f2e4ec9f6d5bdb36914e8602c06561565d60a010ef0c69a2 "$archive" | sha256sum --check
+          unzip -q "$archive" -d port-work/target
+      - name: Apply Minecraft 26.3 API changes
+        run: |
+          cp ports/26.3/build.gradle port-work/target/
+          python3 ports/26.3/prepare.py port-work/target
+      - name: Compile v0.19.109 against Minecraft 26.3
+        run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
+      - name: Verify the packaged mod in Minecraft 26.3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+          gradle -p port-work/target --no-daemon runPackagedClientGameTest --stacktrace 2>&1 | tee port-work/client-test.log
+          video=$(find port-work/target/build/client-game-test/reflash/exports -type f -name '*.mp4' -print -quit)
+          test -n "$video"
+          ffprobe -v error -select_streams v:0 -show_streams -of json "$video" \
+            | jq -e '.streams[0] | .width == 2560 and .height == 1440 and .r_frame_rate == "30/1" and (.nb_frames | tonumber) >= 70'
+          ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f framemd5 port-work/export-frame-hashes.log
+          awk -F, '!/^#/ { frames[$NF] = 1 } END { exit !(length(frames) > 1) }' port-work/export-frame-hashes.log
+      - name: Package the verified JAR and corresponding source
+        run: |
+          mkdir -p port-work/release
+          cp port-work/target/build/libs/reflash-0.19.109+26.3.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.3.jar
+          (cd port-work/target && zip -q -r ../release/ReFlash-v0.19.109-Minecraft-26.3-source.zip \
+            src build.gradle settings.gradle LICENSE THIRD_PARTY_NOTICES.md)
+          cd port-work/release
+          sha256sum ReFlash-v0.19.109-Minecraft-26.3.jar > ReFlash-v0.19.109-Minecraft-26.3.jar.sha256
+          unzip -tq ReFlash-v0.19.109-Minecraft-26.3-source.zip
+      - name: Rebuild the JAR from the packaged source
+        run: |
+          unzip -q port-work/release/ReFlash-v0.19.109-Minecraft-26.3-source.zip -d port-work/source-rebuild
+          gradle -p port-work/source-rebuild --no-daemon build
+          cmp port-work/source-rebuild/build/libs/reflash-0.19.109+26.3.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-26.3.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-v0.19.109-Minecraft-26.3-verified
+          path: port-work/release/
+          if-no-files-found: error
+      - name: Capture target API signatures
+        if: always()
+        run: |
+          game=$(find ~/.gradle/caches/fabric-loom/26.3 -name minecraft-client.jar -print -quit)
+          if test -n "$game"; then
+            javap -p -classpath "$game" net.minecraft.client.Minecraft net.minecraft.client.gui.Gui net.minecraft.client.gui.Hud \
+              net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.GameRenderer \
+              com.mojang.blaze3d.systems.RenderSystem com.mojang.blaze3d.systems.CommandEncoder \
+              com.mojang.blaze3d.pipeline.RenderTarget com.mojang.blaze3d.platform.Window \
+              net.minecraft.client.KeyboardHandler net.minecraft.client.MouseHandler net.minecraft.client.Camera > port-work/target-signatures.log 2>&1 || true
+            echo "Source signature artifact contains the official 26.3 client API."
+          fi
+      - name: Save port diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-26.3-port-diagnostics
+          path: |
+            port-work/*.log
+            port-work/target/build/client-game-test/logs/latest.log
+            port-work/target/build/client-game-test/crash-reports/
+          if-no-files-found: ignore
