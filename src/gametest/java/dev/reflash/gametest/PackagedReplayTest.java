@@ -2,6 +2,7 @@ package dev.reflash.gametest;
 
 import dev.reflash.client.ReFlashClient;
 import dev.reflash.client.ReFlashReplayBridge;
+import dev.reflash.core.Preferences;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -31,6 +32,7 @@ public final class PackagedReplayTest implements FabricClientGameTest {
             world.getClientWorld().waitForChunksRender();
             context.runOnClient(client -> {
                 require(ReFlashReplayBridge.backendPresent(), "Embedded replay engine is unavailable");
+                ReFlashClient.preferences().setRecordingMode(Preferences.RecordingMode.REPLAY_DATA);
                 require(ReFlashClient.toggleRecording(client), "Could not start World Replay recording");
             });
             context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 40, 400);
