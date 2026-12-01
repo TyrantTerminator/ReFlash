@@ -27,8 +27,7 @@ public final class PackagedReplayTest implements FabricClientGameTest {
             client.field_1690.method_42503().method_41748(4);
             client.field_1690.method_42510().method_41748(5);
         });
-        var worldBuilder = context.worldBuilder().setUseConsistentSettings(false)
-                .adjustSettings(settings -> settings.setSeed("42"));
+        var worldBuilder = context.worldBuilder();
         try (TestSingleplayerContext world = worldBuilder.create()) {
             context.waitFor(client -> client.field_1687 != null && client.field_1724 != null
                     && client.field_1769.method_3281(), 400);
