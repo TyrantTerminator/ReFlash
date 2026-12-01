@@ -87,6 +87,11 @@ tasks.register("runPackagedClientGameTest", net.fabricmc.loom.task.prod.ClientPr
         languageVersion = JavaLanguageVersion.of(21)
     })
     jvmArgs.addAll("-Dfabric.client.gametest", "-Xmx2G", "-XX:ActiveProcessorCount=4")
+    if (!runControl) {
+        // Replays feed captured packets straight to the client. Fabric's
+        // test-only synchronizer requires a live connection for those packets.
+        jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer")
+    }
     useXVFB = true
     runDir.set(testRunDir)
 }

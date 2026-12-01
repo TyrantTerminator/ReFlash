@@ -60,8 +60,8 @@ jobs:
       - name: Install the virtual display for the Minecraft test
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri
-      - name: Record and open a replay in a real Fabric client
+          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+      - name: Record, play back and export a replay in a real Fabric client
         id: replay-game-test
         timeout-minutes: 15
         env:
@@ -77,6 +77,12 @@ jobs:
           LP_NUM_THREADS: '2'
           ALSOFT_DRIVERS: 'null'
         run: gradle --no-daemon runPackagedClientGameTest -PfabricWorldControl --stacktrace
+      - name: Decode the native export with FFmpeg
+        run: |
+          video=$(find build/client-game-test/reflash/exports -type f \
+            -name '*-native-*.mp4' ! -name 'reflash-*' -print -quit)
+          test -n "$video"
+          ffmpeg -v error -xerror -i "$video" -map 0:v:0 -f null -
       - name: Save the Fabric client logs
         if: always()
         uses: actions/upload-artifact@v4

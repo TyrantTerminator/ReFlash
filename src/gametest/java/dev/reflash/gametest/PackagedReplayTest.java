@@ -1,8 +1,10 @@
 package dev.reflash.gametest;
 
+import dev.reflash.client.NativeReplayExporter;
 import dev.reflash.client.ReFlashClient;
 import dev.reflash.client.ReFlashReplayBridge;
 import dev.reflash.core.Preferences;
+import dev.reflash.core.ReplayProject;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -36,6 +38,7 @@ public final class PackagedReplayTest implements FabricClientGameTest {
         context.waitFor(client -> ReFlashReplayBridge.isInReplay() && client.level != null, 400);
         context.waitTicks(20);
         System.out.println("ReFlash: recorded and played back " + replay.getFileName());
+        export(context, replay);
     }
 
     private Path record(ClientGameTestContext context) {
@@ -52,6 +55,31 @@ public final class PackagedReplayTest implements FabricClientGameTest {
         });
         context.waitFor(client -> findCompletedReplay(folder) != null, 400);
         return findCompletedReplay(folder);
+    }
+
+    private void export(ClientGameTestContext context, Path replay) {
+        Path gameDir = FabricLoader.getInstance().getGameDir();
+        ReplayProject project;
+        try {
+            project = ReplayProject.open(replay);
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+        context.runOnClient(client -> {
+            require(NativeReplayExporter.render(client, null, gameDir, project, 30),
+                    "Native export did not start: " + NativeReplayExporter.status());
+        });
+        Path log = gameDir.resolve("logs/latest.log");
+        context.waitFor(client -> exportSaved(log), 1600);
+        System.out.println("ReFlash: native export completed at 30 FPS");
+    }
+
+    private boolean exportSaved(Path log) {
+        try {
+            return Files.readString(log).contains("Export saved to ");
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
     }
 
     private Path findCompletedReplay(Path folder) {
