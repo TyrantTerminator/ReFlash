@@ -16,7 +16,7 @@ client = r"(?:Minecraft\.getInstance\(\)|\b(?:minecraft|client|var0|var1|var2))"
 hud_members = r"getChat|getBossOverlay|getTabList|setOverlayMessage|clearTitles"
 for file in (project / "src").rglob("*.java"):
     source = file.read_text(encoding="utf-8")
-    source = re.sub(rf"({client})\.screen(?![\w.(])", r"\1.gui.screen()", source)
+    source = re.sub(rf"({client})\.screen(?![\w(]|\.v1\b)", r"\1.gui.screen()", source)
     source = re.sub(rf"({client})\.setScreen\(", r"\1.gui.setScreen(", source)
     source = re.sub(rf"({client})\.getOverlay\(", r"\1.gui.overlay(", source)
     source = re.sub(rf"({client})\.getToastManager\(", r"\1.gui.toastManager(", source)
