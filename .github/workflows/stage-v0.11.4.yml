@@ -1,0 +1,41 @@
+name: Stage ReFlash v0.11.4 for 1.21.11
+on:
+  push:
+    branches: [stage/v0.11.4-1.21.11]
+    paths: ['.github/workflows/stage-v0.11.4.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: reflash-stage-v0.11.4
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '46643194860'
+      BUILD_SHA: 55402503f331130f45fe6e6fe5e71beaaa519dc7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve the verified 1.21.11 build
+        run: |
+          actual=$(gh run view "$BUILD_RUN" --json headSha,conclusion --jq '.headSha + " " + .conclusion')
+          test "$actual" = "$BUILD_SHA success"
+          gh run download "$BUILD_RUN" --name ReFlash-0.11.4-source-build --dir bundle
+          cd bundle
+          sha256sum --check reflash-0.11.4-vulkan-alpha.jar.sha256
+      - name: Create the draft with the binaries and corresponding source
+        run: |
+          gh release create v0.11.4 \
+            bundle/reflash-0.11.4-vulkan-alpha.jar \
+            bundle/reflash-0.11.4-vulkan-alpha.jar.sha256 \
+            bundle/ReFlash-v0.11.4-source.zip \
+            bundle/Momenton-v1.0.0-source.zip \
+            bundle/THIRD_PARTY_NOTICES.md bundle/LICENSE \
+            --draft --prerelease --target "$BUILD_SHA" \
+            --title "ReFlash v0.11.4 alpha for Minecraft 1.21.11" \
+            --notes-file release-stage/v0.11.4.md
