@@ -1,0 +1,97 @@
+name: Verify ReFlash on Minecraft 1.21.10 and 1.21.9
+on:
+  push:
+    branches: [port/1.21.x]
+  workflow_dispatch:
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '1.21.10'
+            fabric-api: '0.138.4+1.21.10'
+          - minecraft: '1.21.9'
+            fabric-api: '0.134.1+1.21.9'
+    env:
+      GAME: ${{ matrix.minecraft }}
+      API: ${{ matrix.fabric-api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Verify and adapt the published 1.21.11 source
+        run: |
+          mkdir -p port-work
+          archive=releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip
+          printf '%s  %s\n' 2f280f80d7aacb5543a20154b41bb32bfe3f8ccc9727440558b8818999766dd3 "$archive" | sha256sum --check
+          unzip -q "$archive" -d port-work
+          mv port-work/ReFlash-v0.19.109-source port-work/target
+          cp ports/1.21.x/{settings.gradle,build.gradle} port-work/target/
+          cp -R ports/1.21.x/src/gametest port-work/target/src/
+          curl -fLsS --retry 3 "https://maven.fabricmc.net/net/fabricmc/intermediary/$GAME/intermediary-$GAME-v2.jar" -o port-work/intermediary.jar
+          python3 ports/1.21.x/identity_mappings.py port-work/intermediary.jar port-work/target/intermediary-as-named.jar
+          printf 'minecraftVersion=%s\nfabricApiVersion=%s\n' "$GAME" "$API" > port-work/target/gradle.properties
+          python3 ports/1.21.x/prepare.py port-work/target "$GAME"
+      - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
+        run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
+      - name: Verify the packaged mod in Minecraft ${{ matrix.minecraft }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+          timeout 7m gradle -p port-work/target --no-daemon runPackagedClientGameTest --stacktrace 2>&1 | tee port-work/client-test.log
+          video=$(find port-work/target/build/client-game-test/reflash/exports -type f -name '*.mp4' -print -quit)
+          test -n "$video"
+          ffprobe -v error -select_streams v:0 -show_streams -of json "$video" \
+            | jq -e '.streams[0] | .width == 2560 and .height == 1440 and .r_frame_rate == "30/1" and (.nb_frames | tonumber) >= 70'
+          ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f framemd5 port-work/export-frame-hashes.log
+          awk -F, '!/^#/ { frames[$NF] = 1 } END { exit !(length(frames) > 1) }' port-work/export-frame-hashes.log
+      - name: Package the verified JAR and corresponding source
+        run: |
+          mkdir -p port-work/release
+          cp port-work/target/build/libs/reflash-0.19.109+${{ matrix.minecraft }}.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}.jar
+          (cd port-work/target && zip -q -r ../release/ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}-source.zip \
+            src build.gradle settings.gradle gradle.properties intermediary-as-named.jar LICENSE THIRD_PARTY_NOTICES.md)
+          cd port-work/release
+          sha256sum ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}.jar > ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}.jar.sha256
+          unzip -tq ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}-source.zip
+      - name: Rebuild the JAR from the packaged source
+        run: |
+          unzip -q port-work/release/ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}-source.zip -d port-work/source-rebuild
+          gradle -p port-work/source-rebuild --no-daemon build
+          cmp port-work/source-rebuild/build/libs/reflash-0.19.109+${{ matrix.minecraft }}.jar \
+            port-work/release/ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}-verified
+          path: port-work/release/
+          if-no-files-found: error
+      - name: Save port diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReFlash-${{ matrix.minecraft }}-port-diagnostics
+          path: |
+            port-work/*.log
+            port-work/target/build/client-game-test/logs/latest.log
+            port-work/target/build/client-game-test/crash-reports/
+          if-no-files-found: ignore
