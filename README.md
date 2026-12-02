@@ -2,6 +2,20 @@
 
 ReFlash is a client-side recorder and replay exporter for Minecraft Java Edition. Record a World Replay to play back and export later, or use Window MP4 to capture the game window directly.
 
+## Minecraft 1.21.10
+
+**ReFlash v0.19.109** is available as a beta for Minecraft 1.21.10 on Fabric. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for Minecraft 1.21.10.
+
+- [Download the 1.21.10 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.10/ReFlash-v0.19.109-Minecraft-1.21.10.jar)
+- [Release notes, source and verification](releases/1.21.10/v0.19.109/)
+
+## Minecraft 1.21.9
+
+**ReFlash v0.19.109** is available as a beta for Minecraft 1.21.9 on Fabric. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for Minecraft 1.21.9.
+
+- [Download the 1.21.9 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.9/ReFlash-v0.19.109-Minecraft-1.21.9.jar)
+- [Release notes, source and verification](releases/1.21.9/v0.19.109/)
+
 ## Minecraft 1.21.11
 
 **ReFlash v0.19.109** is available as a beta for Minecraft 1.21.11. It brings the recording, replay, export and audio improvements since the v0.11.4 alpha into one update.
