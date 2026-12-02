@@ -47,6 +47,13 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 - [Download the 26.2 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.2/ReFlash-v0.19.109-Minecraft-26.2.jar)
 - [Release notes, source and verification](releases/26.2/v0.19.109/)
 
+## Minecraft 26.3
+
+**ReFlash v0.19.109** is available as a beta for Minecraft 26.3 on Fabric. It requires Java 25, Fabric Loader 0.19.5 or newer, and Fabric API for Minecraft 26.3.
+
+- [Download the 26.3 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.3/ReFlash-v0.19.109-Minecraft-26.3.jar)
+- [Release notes, source and verification](releases/26.3/v0.19.109/)
+
 ## Recording and exporting
 
 Open ReFlash Studio from the in-game menu. Use **World Replay** to keep a replay file for playback and export, or **Window MP4** for a direct screen recording. ReFlash Studio manages recordings and export settings.
