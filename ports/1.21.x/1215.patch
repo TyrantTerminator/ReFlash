@@ -149,6 +149,40 @@ index f8eb792..512eed2 100644
 +   private record Copy(GpuBuffer buffer, ReadView view, CompletableFuture<?> done) {
     }
  }
+diff --git a/src/main/java/com/relapzz/momenton/export/VulkanMod.java b/src/main/java/com/relapzz/momenton/export/VulkanMod.java
+index f8594d6..764174d 100644
+--- a/src/main/java/com/relapzz/momenton/export/VulkanMod.java
++++ b/src/main/java/com/relapzz/momenton/export/VulkanMod.java
+@@ -7,6 +7,7 @@ import java.lang.invoke.MethodType;
+ import java.lang.invoke.MethodHandles.Lookup;
+ import java.util.Queue;
+ import net.fabricmc.loader.api.FabricLoader;
++import org.lwjgl.system.MemoryStack;
+ 
+ public final class VulkanMod {
+    public static final boolean LOADED = FabricLoader.getInstance().isModLoaded("vulkanmod");
+@@ -30,7 +31,10 @@ public final class VulkanMod {
+          Object pool = (Object)VulkanMod.Handles.GRAPHICS_POOL.invokeExact();
+          Queue<?> available = (Queue)VulkanMod.Handles.AVAILABLE.invokeExact((Object)pool);
+          if (available.isEmpty()) {
+-            VulkanMod.Handles.RESET.invokeExact((Object)(Object)VulkanMod.Handles.TAKE.invokeExact((Object)pool));
++            try (MemoryStack stack = MemoryStack.stackPush()) {
++               Object availableBuffer = (Object)VulkanMod.Handles.TAKE.invokeExact(pool, stack);
++               VulkanMod.Handles.RESET.invokeExact(availableBuffer);
++            }
+          }
+ 
+          return available.peek();
+@@ -97,7 +101,8 @@ public final class VulkanMod {
+             AVAILABLE = MethodHandles.privateLookupIn(pool, lookup)
+                .findGetter(pool, "availableCmdBuffers", Queue.class)
+                .asType(MethodType.methodType(Queue.class, Object.class));
+-            TAKE = lookup.findVirtual(pool, "getCommandBuffer", MethodType.methodType(commandBuffer)).asType(MethodType.methodType(Object.class, Object.class));
++            TAKE = lookup.findVirtual(pool, "getCommandBuffer", MethodType.methodType(commandBuffer, MemoryStack.class))
++               .asType(MethodType.methodType(Object.class, Object.class, MemoryStack.class));
+             RESET = lookup.findVirtual(commandBuffer, "reset", MethodType.methodType(void.class)).asType(MethodType.methodType(void.class, Object.class));
+             Class<?> renderer = Class.forName("net.vulkanmod.vulkan.Renderer");
+             Class<?> texture = Class.forName("net.vulkanmod.render.engine.VkGpuTexture");
 diff --git a/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundSystemMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundSystemMixin.java
 index 5fe713f..6dac55a 100644
 --- a/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundSystemMixin.java
