@@ -42,6 +42,9 @@ public final class PackagedReplayTest implements ClientModInitializer {
         if (step == Step.DONE) return;
         if (++ticksWaiting > 1600) throw new AssertionError("Timed out at " + step + " with " + client.gui.screen());
 
+        if (client.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
+            throw new AssertionError("Client disconnected while running " + step);
+        }
         try {
             switch (step) {
                 case TITLE -> {
