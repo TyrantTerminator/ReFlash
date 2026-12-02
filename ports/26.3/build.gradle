@@ -45,6 +45,6 @@ tasks.register('runPackagedClientGameTest', net.fabricmc.loom.task.prod.ClientPr
     mods.from(fixtureJar)
     jvmArgs.addAll('-Xmx2G', '-XX:ActiveProcessorCount=4')
     programArgs.addAll('--graphicsBackend', 'opengl')
-    useXVFB = true
+    useXVFB = !providers.environmentVariable('WAYLAND_DISPLAY').isPresent()
     runDir.set(layout.buildDirectory.dir('client-game-test'))
 }
