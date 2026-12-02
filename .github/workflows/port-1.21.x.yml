@@ -55,6 +55,9 @@ jobs:
               path.write_text(path.read_text().replace("1.21.7", sys.argv[1]))
           PY
           (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/older.patch)
+          if [[ "$GAME" == 1.21.5 ]]; then
+            (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/1215.patch)
+          fi
       - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
       - name: Verify the packaged mod in Minecraft ${{ matrix.minecraft }}
@@ -88,6 +91,34 @@ jobs:
           gradle -p port-work/source-rebuild --no-daemon build
           cmp port-work/source-rebuild/build/libs/reflash-0.19.109+${{ matrix.minecraft }}.jar \
             port-work/release/ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}.jar
+      - name: Verify the same 1.21.5 JAR with VulkanMod 0.5.6
+        if: matrix.minecraft == '1.21.5'
+        env:
+          LP_NUM_THREADS: '4'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          curl -fLsS --retry 3 https://cdn.modrinth.com/data/JYQhtZtO/versions/7pYvUnJk/VulkanMod_1.21.5-0.5.6.jar -o port-work/target/vulkanmod.jar
+          printf '%s  %s\n' d8d9d68780ea5a7d8f09e354d2e1fce9ebca952e11d0a209bdf5804438334f7844512113010c5ac56566f558730bd3bfb87d516f9bae4ebd9d28967b89b1f2b9 port-work/target/vulkanmod.jar | sha512sum --check
+          cat >> port-work/target/build.gradle <<'GRADLE'
+
+          tasks.named('runPackagedClientGameTest') {
+              mods.setFrom(fixtureJar, configurations.productionRuntimeMods,
+                  files('../release/ReFlash-v0.19.109-Minecraft-1.21.5.jar', 'vulkanmod.jar'))
+              runDir.set(layout.buildDirectory.dir('client-vulkan-test'))
+          }
+          GRADLE
+          mkdir -p port-work/target/build/client-vulkan-test
+          printf '%s\n' 'onboardAccessibility:false' 'renderDistance:4' 'simulationDistance:5' > port-work/target/build/client-vulkan-test/options.txt
+          timeout --kill-after=15s 6m gradle -p port-work/target --no-daemon runPackagedClientGameTest 2>&1 | tee port-work/vulkan-test.log
+          grep -F '== VulkanMod ==' port-work/target/build/client-vulkan-test/logs/latest.log
+          video=$(find port-work/target/build/client-vulkan-test/reflash/exports -type f -name '*.mp4' -print -quit)
+          test -n "$video"
+          ffprobe -v error -select_streams v:0 -show_streams -of json "$video" | jq -e '.streams[0] | .width == 2560 and .height == 1440 and .r_frame_rate == "30/1" and (.nb_frames | tonumber) >= 70'
+          ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f framemd5 port-work/vulkan-frame-hashes.log
+          awk -F, '!/^#/ { frames[$NF] = 1 } END { exit !(length(frames) > 1) }' port-work/vulkan-frame-hashes.log
       - uses: actions/upload-artifact@v4
         with:
           name: ReFlash-v0.19.109-Minecraft-${{ matrix.minecraft }}-verified
@@ -102,4 +133,6 @@ jobs:
             port-work/*.log
             port-work/target/build/client-game-test/logs/latest.log
             port-work/target/build/client-game-test/crash-reports/
+            port-work/target/build/client-vulkan-test/logs/latest.log
+            port-work/target/build/client-vulkan-test/crash-reports/
           if-no-files-found: ignore
