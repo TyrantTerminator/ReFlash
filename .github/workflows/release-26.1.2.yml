@@ -1,0 +1,23 @@
+name: Promote the Minecraft 26.1.2 release
+on:
+  push:
+    branches: [stage/release-26.1.2]
+    paths: ['.github/workflows/release-26.1.2.yml']
+permissions:
+  contents: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify and promote the existing release
+        run: |
+          tag=v0.19.109-mc26.1.2
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '
+            .draft == false and .target_commitish == "70f7d6dcb235fd7e98e51c66b197a1653887f27d" and
+            any(.assets[]; .name == "ReFlash-v0.19.109-Minecraft-26.1.2.jar" and .digest == "sha256:413b56d405c377a7278bcbb5cb34932e9aa2d5b22956c4d763bf322847cae748")'
+          gh release edit "$tag" --prerelease=false --latest=false
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false'
