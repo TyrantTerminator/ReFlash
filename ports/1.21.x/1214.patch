@@ -1,5 +1,5 @@
 diff --git a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
-index 7e0e1dd..7366aa8 100644
+index 7e0e1dd..ab5042a 100644
 --- a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
 +++ b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
 @@ -4,136 +4,143 @@ import com.relapzz.momenton.playback.ReplaySession;
@@ -114,7 +114,7 @@ index 7e0e1dd..7366aa8 100644
 -            throw new UncheckedIOException(error);
 +    private void tick(class_310 client) {
 +        if (phase != Phase.DONE && System.nanoTime() > deadline) {
-+            throw new AssertionError("Replay test timed out in " + phase);
++            throw new AssertionError("Replay test timed out in " + phase + ", screen=" + client.field_1755 + ", overlay=" + client.method_18506());
          }
 -        context.runOnClient(client -> {
 -            require(NativeReplayExporter.render(client, null, gameDir, project, 30),
@@ -157,11 +157,11 @@ index 7e0e1dd..7366aa8 100644
 +    private void advance(class_310 client) throws ReflectiveOperationException, IOException {
 +        switch (phase) {
 +            case TITLE -> {
-+                if (!(client.field_1755 instanceof class_442) || client.method_18506() != null) return;
++                if (!client.method_53466() || client.method_18506() != null) return;
 +                client.field_1690.method_42503().method_41748(4);
 +                client.field_1690.method_42510().method_41748(5);
 +                phase = Phase.CREATE;
-+                class_525.method_64248(client, client.field_1755);
++                class_525.method_64248(client, new class_442());
 +            }
 +            case CREATE -> {
 +                if (!(client.field_1755 instanceof class_525 create)) return;
