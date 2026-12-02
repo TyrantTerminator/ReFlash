@@ -252,9 +252,18 @@ index f377ac0..c9ac75f 100644
                 disconnecting = false;
              }
 diff --git a/src/main/java/com/relapzz/momenton/record/Recorder.java b/src/main/java/com/relapzz/momenton/record/Recorder.java
-index 5bc4dc7..4e576ec 100644
+index 5bc4dc7..2413d32 100644
 --- a/src/main/java/com/relapzz/momenton/record/Recorder.java
 +++ b/src/main/java/com/relapzz/momenton/record/Recorder.java
+@@ -102,7 +102,7 @@ public final class Recorder {
+       this.codec = class_9095.field_48173.method_68874(class_9129.method_56350(handler.method_29091())).comp_2236();
+       this.localPlayer = new LocalPlayerWriter(handler.method_29091());
+       this.worldName = worldName(client);
+-      this.player = new ReplayMetadata.PlayerEntry(handler.method_2879().id().toString(), handler.method_2879().name());
++      this.player = new ReplayMetadata.PlayerEntry(handler.method_2879().getId().toString(), handler.method_2879().getName());
+       this.initialDimension = client.field_1687.method_27983().method_29177().toString();
+       class_1041 window = client.method_22683();
+       this.framebufferWidth = window.method_4489();
 @@ -377,7 +377,6 @@ public final class Recorder {
           int at = this.tick;
           if (at % 500 == 0) {
@@ -263,6 +272,19 @@ index 5bc4dc7..4e576ec 100644
              if (client.field_1687 == null || client.field_1724 == null) {
                 this.tick = at;
                 this.finish();
+diff --git a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+index 64ad626..0fac604 100644
+--- a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
++++ b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+@@ -112,7 +112,7 @@ public final class WorldSnapshot {
+                .stream()
+                .map(
+                   entry -> new class_2705(
+-                     entry.method_2966().id(),
++                     entry.method_2966().getId(),
+                      entry.method_2966(),
+                      listed.contains(entry),
+                      entry.method_2959(),
 diff --git a/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java b/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java
 index 5308b5b..fc49e2e 100644
 --- a/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java
