@@ -77,6 +77,10 @@ for file in (project / "src/main/java").rglob("*.java"):
         source = re.sub(r"            if \(this.nv12 != null\) \{.*?\} else if \(VulkanMod.LOADED\) \{",
                         "            if (VulkanMod.LOADED) {", source, flags=re.S)
         source = re.sub(r"      if \(this.nv12 != null\) \{.*?\n      \}\n", "", source, flags=re.S)
+    if file.stem == "ClientPlayerInteractionManagerMixin":
+        source = source.replace("net.minecraft.client.multiplayer.MultiPlayerGameMode", "net.minecraft.client.multiplayer.ClientLevel")
+        source = source.replace("@Mixin(MultiPlayerGameMode.class)", "@Mixin(ClientLevel.class)")
+        source = source.replace('method = "continueDestroyBlock"', 'method = "playBreakingSound"')
     if file.stem == "GameRendererMixin":
         source = source.replace("render(Lnet/minecraft/client/DeltaTracker;Z)V", "render()V")
         source = source.replace("DeltaTracker counter, boolean tick, CallbackInfo", "CallbackInfo")
