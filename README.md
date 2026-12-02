@@ -54,9 +54,23 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 - [Download the 26.3 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.3/ReFlash-v0.19.109-Minecraft-26.3.jar)
 - [Release notes, source and verification](releases/26.3/v0.19.109/)
 
+## Minecraft 1.21.8
+
+**ReFlash v0.19.109** is available as a Fabric beta for Minecraft 1.21.8. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for 1.21.8.
+
+- [Download the 1.21.8 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.8/ReFlash-v0.19.109-Minecraft-1.21.8.jar)
+- [Release notes, source and verification](releases/1.21.8/v0.19.109/)
+
+## Minecraft 1.21.7
+
+**ReFlash v0.19.109** is available as a Fabric beta for Minecraft 1.21.7. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for 1.21.7.
+
+- [Download the 1.21.7 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.7/ReFlash-v0.19.109-Minecraft-1.21.7.jar)
+- [Release notes, source and verification](releases/1.21.7/v0.19.109/)
+
 ## Vulkan verification
 
-All six published v0.19.109 JARs passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests.
+The six versions in the table below passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests. The 1.21.7 and 1.21.8 ports passed separately on OpenGL.
 
 | Minecraft | Renderer | Replay test |
 | --- | --- | --- |
