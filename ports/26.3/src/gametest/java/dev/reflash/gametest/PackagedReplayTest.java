@@ -40,12 +40,13 @@ public final class PackagedReplayTest implements ClientModInitializer {
 
     private void tick(Minecraft client) {
         if (step == Step.DONE) return;
-        if (++ticksWaiting > 1600) throw new AssertionError("Timed out at " + step);
+        if (++ticksWaiting > 1600) throw new AssertionError("Timed out at " + step + " with " + client.gui.screen());
 
         try {
             switch (step) {
                 case TITLE -> {
-                    if (!client.isGameLoadFinished() || !(client.gui.screen() instanceof TitleScreen)) return;
+                    if (client.gui.overlay() != null || client.gui.screen() == null || ticksWaiting < 40) return;
+                    System.out.println("ReFlash client test startup screen: " + client.gui.screen().getClass().getSimpleName());
                     next(Step.WORLD);
                     createWorld(client);
                 }

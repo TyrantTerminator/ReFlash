@@ -40,6 +40,7 @@ jobs:
       - name: Verify the packaged mod in Minecraft 26.3
         env:
           SDL_VIDEODRIVER: wayland
+          SDL_AUDIODRIVER: dummy
           SDL_VIDEO_FORCE_EGL: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
           LP_NUM_THREADS: '2'
