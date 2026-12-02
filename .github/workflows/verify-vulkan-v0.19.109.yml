@@ -1,7 +1,7 @@
 name: Verify published ReFlash JARs with Vulkan
 on:
   push:
-    branches: [test/vulkan-v0.19.109]
+    branches: [test/vulkan-recheck-v0.19.109]
   workflow_dispatch:
 permissions:
   contents: read
