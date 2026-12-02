@@ -68,18 +68,25 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 - [Download the 1.21.7 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.7/ReFlash-v0.19.109-Minecraft-1.21.7.jar)
 - [Release notes, source and verification](releases/1.21.7/v0.19.109/)
 
+## Minecraft 1.21.6
+
+**ReFlash v0.19.109** is available as a Fabric beta for Minecraft 1.21.6. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for 1.21.6.
+
+- [Download the 1.21.6 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.6/ReFlash-v0.19.109-Minecraft-1.21.6.jar)
+- [Release notes, source and verification](releases/1.21.6/v0.19.109/)
+
 ## Vulkan verification
 
-The six versions in the table below passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests. The 1.21.7 and 1.21.8 ports passed separately on OpenGL.
+The six versions in the table below passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests. The 1.21.6, 1.21.7, and 1.21.8 ports passed separately on OpenGL.
 
 | Minecraft | Renderer | Replay test |
 | --- | --- | --- |
-| 1.21.9 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636089) |
-| 1.21.10 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636103) |
-| 1.21.11 | VulkanMod 0.6.8+1.21.11 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636110) |
-| 26.1.2 | VulkanMod 0.6.8+26.1.2 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636426) |
-| 26.2 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233635812) |
-| 26.3 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636149) |
+| 1.21.9 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888420) |
+| 1.21.10 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888087) |
+| 1.21.11 | VulkanMod 0.6.8+1.21.11 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888350) |
+| 26.1.2 | VulkanMod 0.6.8+26.1.2 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888373) |
+| 26.2 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888435) |
+| 26.3 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888584) |
 
 ## Recording and exporting
 
