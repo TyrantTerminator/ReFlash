@@ -1,0 +1,164 @@
+name: Verify published ReFlash JARs with Vulkan
+on:
+  push:
+    branches: [test/vulkan-v0.19.109]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    name: Minecraft ${{ matrix.game }} / ${{ matrix.renderer }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: '1.21.9'
+            renderer: 'VulkanMod 0.6.6'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.9/ReFlash-v0.19.109-Minecraft-1.21.9.jar'
+            jar_sha256: '4f8a578502cad6746f1bd1b8adcd6d5c74a8990ed7c491a5ebfd1fecccea62dd'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.9/ReFlash-v0.19.109-Minecraft-1.21.9-source.zip'
+            source_sha256: '51500288446dfef948be8ca1b3a871dd5a1de914ab515c273dcaa4943b9233b8'
+            vulkanmod: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/jkDMvvWU/VulkanMod_1.21.10-0.6.6.jar'
+            vulkanmod_sha512: '15d2dfb5f834e0335cfa69b50b1ae92d9c1583871d054c0c6a9c26ffb0f4f7a4d17cd110679bcb77147f30bcac304b92cfbd8fa0f37d7c1da64375ef3d99759f'
+          - game: '1.21.10'
+            renderer: 'VulkanMod 0.6.6'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.10/ReFlash-v0.19.109-Minecraft-1.21.10.jar'
+            jar_sha256: '5661b445360a0b4b5f150f415ad3aaf28f4627db2d1815d430c66de643fe06f8'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.10/ReFlash-v0.19.109-Minecraft-1.21.10-source.zip'
+            source_sha256: 'dd9fc1fa081b3bf08ae5e743dd5ef377c10fcff3e12da976ed0c6412e34a8c5c'
+            vulkanmod: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/jkDMvvWU/VulkanMod_1.21.10-0.6.6.jar'
+            vulkanmod_sha512: '15d2dfb5f834e0335cfa69b50b1ae92d9c1583871d054c0c6a9c26ffb0f4f7a4d17cd110679bcb77147f30bcac304b92cfbd8fa0f37d7c1da64375ef3d99759f'
+          - game: '1.21.11'
+            renderer: 'VulkanMod 0.6.8+1.21.11'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109.jar'
+            jar_sha256: '0317fc3ec19638266e35f8c559139bc9255bbed65b517f95008d5f1575f61783'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109/ReFlash-v0.19.109-source.zip'
+            source_sha256: '2f280f80d7aacb5543a20154b41bb32bfe3f8ccc9727440558b8818999766dd3'
+            vulkanmod: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/hWKRTXbQ/VulkanMod-0.6.8%2B1.21.11.jar'
+            vulkanmod_sha512: 'cbc25c9baee5e3d0e187476ce0b461a5b278341140df9764f4032d1186d8eab8607680480ce09f63887772a7547626d57b11b6a8a90bd5f53de0196bbfc573bb'
+          - game: '26.1.2'
+            renderer: 'VulkanMod 0.6.8+26.1.2'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.1.2/ReFlash-v0.19.109-Minecraft-26.1.2.jar'
+            jar_sha256: '413b56d405c377a7278bcbb5cb34932e9aa2d5b22956c4d763bf322847cae748'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.1.2/ReFlash-v0.19.109-Minecraft-26.1.2-source.zip'
+            source_sha256: '32c9497f21fecff88437d34d3a1267741afc31d74810adc6132a7c97e1e4d8a1'
+            vulkanmod: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/CEmnv55N/VulkanMod-0.6.8%2B26.1.2.jar'
+            vulkanmod_sha512: '7ceb53215a09516f0e452adb1ffd17e4ac48d40ecf3f65d7cabd3a42da71b9673bf321d10e76a42cadf47f2aea3c26d4e7e6cba6d6ae8fc62b4731201c5f249f'
+          - game: '26.2'
+            renderer: 'Native Vulkan'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.2/ReFlash-v0.19.109-Minecraft-26.2.jar'
+            jar_sha256: 'db161e47c5649d0e288295c71d0289229e2606526940eec308c5bacee928f951'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.2/ReFlash-v0.19.109-Minecraft-26.2-source.zip'
+            source_sha256: 'e7feac4bd76834b3f2e4ec9f6d5bdb36914e8602c06561565d60a010ef0c69a2'
+          - game: '26.3'
+            renderer: 'Native Vulkan'
+            jar: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.3/ReFlash-v0.19.109-Minecraft-26.3.jar'
+            jar_sha256: '1c53fa1ca9bffe21607cb15dd1b19c074362c6fe87c9e374678dc2964d3603c7'
+            source: 'https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.3/ReFlash-v0.19.109-Minecraft-26.3-source.zip'
+            source_sha256: '402fa9b9a4d57d640b510489d2aa4e2b443b6efb851aaa3db8493b254879fa14'
+    env:
+      GAME: ${{ matrix.game }}
+      PUBLISHED_JAR: ${{ matrix.jar }}
+      JAR_SHA256: ${{ matrix.jar_sha256 }}
+      SOURCE_ZIP: ${{ matrix.source }}
+      SOURCE_SHA256: ${{ matrix.source_sha256 }}
+      VULKANMOD: ${{ matrix.vulkanmod }}
+      VULKANMOD_SHA512: ${{ matrix.vulkanmod_sha512 }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '4'
+      ALSOFT_DRIVERS: 'null'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.0'
+      - name: Fetch and verify the public release and renderer
+        run: |
+          mkdir -p vulkan-work/target
+          curl -fLsS --retry 3 "$SOURCE_ZIP" -o vulkan-work/source.zip
+          printf '%s  %s\n' "$SOURCE_SHA256" vulkan-work/source.zip | sha256sum --check
+          if [[ "$GAME" == 1.21.11 ]]; then
+            unzip -q vulkan-work/source.zip -d vulkan-work
+            mv vulkan-work/ReFlash-v0.19.109-source/* vulkan-work/target/
+            cp -R tests/vulkan/legacy/. vulkan-work/target/
+            printf '%s\n' 'minecraftVersion=1.21.11' 'fabricApiVersion=0.141.6+1.21.11' > vulkan-work/target/gradle.properties
+            curl -fLsS --retry 3 https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar -o vulkan-work/intermediary.jar
+            python3 vulkan-work/target/identity_mappings.py vulkan-work/intermediary.jar vulkan-work/target/intermediary-as-named.jar
+          else
+            unzip -q vulkan-work/source.zip -d vulkan-work/target
+          fi
+          curl -fLsS --retry 3 "$PUBLISHED_JAR" -o vulkan-work/target/published-reflash.jar
+          printf '%s  %s\n' "$JAR_SHA256" vulkan-work/target/published-reflash.jar | sha256sum --check
+          if [[ -n "$VULKANMOD" ]]; then
+            curl -fLsS --retry 3 "$VULKANMOD" -o vulkan-work/target/vulkanmod.jar
+            printf '%s  %s\n' "$VULKANMOD_SHA512" vulkan-work/target/vulkanmod.jar | sha512sum --check
+          fi
+          cat >> vulkan-work/target/build.gradle <<'GRADLE'
+
+          tasks.named('runPackagedClientGameTest') {
+              mods.setFrom(fixtureJar, configurations.productionRuntimeMods, files('published-reflash.jar'))
+              if (file('vulkanmod.jar').exists()) mods.from(files('vulkanmod.jar'))
+              else programArgs.set(['--graphicsBackend', 'vulkan'])
+              useXVFB = !providers.environmentVariable('WAYLAND_DISPLAY').isPresent()
+          }
+          GRADLE
+      - name: Record, replay and export on software Vulkan
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb weston libegl1 libgl1-mesa-dri mesa-vulkan-drivers vulkan-tools ffmpeg
+          export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_DRIVER_FILES"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/reflash-gpu"
+          install -d -m700 "$XDG_RUNTIME_DIR"
+          xvfb-run -a vulkaninfo --summary | tee vulkan-work/vulkaninfo.log
+          if [[ "$GAME" == 26.3 ]]; then
+            export WAYLAND_DISPLAY=reflash-test SDL_VIDEODRIVER=wayland SDL_AUDIODRIVER=dummy
+            printf '%s\n' '[core]' 'backend=headless' 'renderer=gl' 'idle-time=0' 'shell=kiosk' > "$XDG_RUNTIME_DIR/weston.ini"
+            weston --config="$XDG_RUNTIME_DIR/weston.ini" --socket="$WAYLAND_DISPLAY" --log="$PWD/vulkan-work/weston.log" &
+            compositor=$!
+            trap 'kill "$compositor" 2>/dev/null || true' EXIT
+            for attempt in {1..40}; do
+              test ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" || break
+              sleep 0.25
+            done
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          fi
+          mkdir -p vulkan-work/target/build/client-game-test
+          printf '%s\n' 'onboardAccessibility:false' 'renderDistance:4' 'simulationDistance:5' > vulkan-work/target/build/client-game-test/options.txt
+          timeout --kill-after=15s 6m gradle -p vulkan-work/target --no-daemon runPackagedClientGameTest 2>&1 | tee vulkan-work/client-test.log
+          log=vulkan-work/target/build/client-game-test/logs/latest.log
+          if [[ -n "$VULKANMOD" ]]; then
+            grep -F '== VulkanMod ==' "$log"
+          else
+            grep -E 'Using graphics backend:?[[:space:]]+Vulkan' "$log"
+          fi
+          grep -F 'Export saved to ' "$log"
+          export_file="$(find vulkan-work/target/build/client-game-test/reflash/exports -type f -name '*.mp4' -print -quit)"
+          test -n "$export_file"
+          ffprobe -v error -select_streams v:0 -show_streams -of json "$export_file" | tee vulkan-work/video.json
+          jq -e '.streams[0] | .r_frame_rate == "30/1" and (.nb_frames | tonumber) >= 50' vulkan-work/video.json
+          ffmpeg -nostdin -v error -xerror -i "$export_file" -map 0:v:0 -f framemd5 vulkan-work/frames.log
+          awk -F, '!/^#/ { frames[$NF] = 1 } END { exit !(length(frames) > 1) }' vulkan-work/frames.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vulkan-${{ matrix.game }}
+          path: |
+            vulkan-work/*.log
+            vulkan-work/video.json
+            vulkan-work/target/build/client-game-test/logs/latest.log
+            vulkan-work/target/build/client-game-test/crash-reports/
+          if-no-files-found: ignore
