@@ -1,7 +1,7 @@
-name: Verify ReFlash on Minecraft 1.21.8 and 1.21.7
+name: Verify ReFlash on Minecraft 1.21.6 and 1.21.5
 on:
   push:
-    branches: [port/1.21.7-1.21.8]
+    branches: [port/1.21.5-1.21.6]
   workflow_dispatch:
 defaults:
   run:
@@ -16,10 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - minecraft: '1.21.8'
-            fabric-api: '0.136.1+1.21.8'
-          - minecraft: '1.21.7'
-            fabric-api: '0.129.0+1.21.7'
+          - minecraft: '1.21.6'
+            fabric-api: '0.128.2+1.21.6'
+          - minecraft: '1.21.5'
+            fabric-api: '0.128.2+1.21.5'
     env:
       GAME: ${{ matrix.minecraft }}
       API: ${{ matrix.fabric-api }}
@@ -36,20 +36,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.0'
-      - name: Verify and adapt the published 1.21.11 source
+      - name: Prepare the verified 1.21.7 source
         run: |
           mkdir -p port-work
-          archive=releases/1.21.11/v0.19.109/ReFlash-v0.19.109-source.zip
-          printf '%s  %s\n' 2f280f80d7aacb5543a20154b41bb32bfe3f8ccc9727440558b8818999766dd3 "$archive" | sha256sum --check
-          unzip -q "$archive" -d port-work
-          mv port-work/ReFlash-v0.19.109-source port-work/target
-          cp ports/1.21.x/{settings.gradle,build.gradle} port-work/target/
-          cp -R ports/1.21.x/src/gametest port-work/target/src/
+          archive=port-work/base.zip
+          curl -fLsS --retry 3 https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.7/ReFlash-v0.19.109-Minecraft-1.21.7-source.zip -o "$archive"
+          printf '%s  %s\n' ec43a0338f32500ab76520e7a7f9d2efd13f196184ae3416b5c3aff7344ab2d6 "$archive" | sha256sum --check
+          unzip -q "$archive" -d port-work/target
           curl -fLsS --retry 3 "https://maven.fabricmc.net/net/fabricmc/intermediary/$GAME/intermediary-$GAME-v2.jar" -o port-work/intermediary.jar
           python3 ports/1.21.x/identity_mappings.py port-work/intermediary.jar port-work/target/intermediary-as-named.jar
           printf 'minecraftVersion=%s\nfabricApiVersion=%s\n' "$GAME" "$API" > port-work/target/gradle.properties
-          python3 ports/1.21.x/prepare.py port-work/target "$GAME"
-          (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/legacy.patch)
+          python3 - "$GAME" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path("port-work/target/src/main")
+          files = [root / "resources/fabric.mod.json", *root.rglob("ReFlashAboutUI*.java"), *root.rglob("DiagnosticsReport.java")]
+          for path in files:
+              path.write_text(path.read_text().replace("1.21.7", sys.argv[1]))
+          PY
       - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
       - name: Verify the packaged mod in Minecraft ${{ matrix.minecraft }}
