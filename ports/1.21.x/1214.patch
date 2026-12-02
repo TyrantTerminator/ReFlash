@@ -1,8 +1,8 @@
 diff --git a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
-index 7e0e1dd..69e1e79 100644
+index 7e0e1dd..90554c8 100644
 --- a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
 +++ b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
-@@ -4,136 +4,145 @@ import com.relapzz.momenton.playback.ReplaySession;
+@@ -4,136 +4,148 @@ import com.relapzz.momenton.playback.ReplaySession;
  import dev.reflash.client.NativeReplayExporter;
  import dev.reflash.client.ReFlashClient;
  import dev.reflash.client.ReFlashReplayBridge;
@@ -19,6 +19,7 @@ index 7e0e1dd..69e1e79 100644
  import net.minecraft.class_442;
  import net.minecraft.class_490;
 +import net.minecraft.class_525;
++import net.minecraft.class_8100.class_4539;
  
  import java.io.IOException;
 -import java.io.UncheckedIOException;
@@ -164,6 +165,8 @@ index 7e0e1dd..69e1e79 100644
 +            }
 +            case CREATE -> {
 +                if (!(client.field_1755 instanceof class_525 create)) return;
++                create.method_48657().method_48704(class_4539.field_20624);
++                create.method_48657().method_48716("0");
 +                var createLevel = class_525.class.getDeclaredMethod("method_2736");
 +                createLevel.setAccessible(true);
 +                phase = Phase.WORLD;
@@ -184,7 +187,7 @@ index 7e0e1dd..69e1e79 100644
 +            }
 +            case CLOSE_INVENTORY -> {
 +                if (ReFlashReplayBridge.recordingTicks() < 28) return;
-+                require(client.field_1755 instanceof class_490, "Recording inventory closed early");
++                require(client.field_1755 instanceof class_490, "Recording inventory closed early: " + client.field_1755);
 +                client.field_1724.method_3137();
 +                phase = Phase.STOP_RECORDING;
 +            }
