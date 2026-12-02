@@ -1,7 +1,7 @@
-name: Verify ReFlash on Minecraft 1.21.4 and 1.21.3
+name: Verify ReFlash on Minecraft 1.21, 1.21.1, and 1.21.2
 on:
   push:
-    branches: [port/1.21.3-1.21.4]
+    branches: [port/1.21-1.21.2]
   workflow_dispatch:
 defaults:
   run:
@@ -16,13 +16,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - minecraft: '1.21.4'
-            fabric-api: '0.119.4+1.21.4'
-          - minecraft: '1.21.3'
-            fabric-api: '0.114.1+1.21.3'
+          - minecraft: '1.21.2'
+            fabric-api: '0.106.1+1.21.2'
+            renderer-url: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/mr9uxFGT/VulkanMod_1.21.3-0.5.3.jar'
+            renderer-sha: 'ac3aabe0dc125447cf8a674eb005b4bc36865b9800aebd26243451b815ee9f8d300f30de38080d2146e899b7309ee66027d0b60988dc79f14ed9a69e426608c3'
     env:
       GAME: ${{ matrix.minecraft }}
       API: ${{ matrix.fabric-api }}
+      RENDERER_URL: ${{ matrix.renderer-url }}
+      RENDERER_SHA: ${{ matrix.renderer-sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,42 +38,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.7.0'
-      - name: Adapt the verified Minecraft 1.21.5 source
+      - name: Adapt the verified Minecraft 1.21.3 source
         run: |
           mkdir -p port-work
           archive=port-work/base.zip
-          curl -fLsS --retry 3 https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.5/ReFlash-v0.19.109-Minecraft-1.21.5-source.zip -o "$archive"
-          printf '%s  %s\n' 5c6e0d44b954f00c6badc93343f6fa3428a71ca37048d777f1278fc77b367151 "$archive" | sha256sum --check
+          curl -fLsS --retry 3 https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.3/ReFlash-v0.19.109-Minecraft-1.21.3-source.zip -o "$archive"
+          printf '%s  %s\n' 69ff3b6ff7837a3ac46a6c84c590ab0afbfb7bb2fe6a52f6afe99d290840207a "$archive" | sha256sum --check
           unzip -q "$archive" -d port-work/target
           curl -fLsS --retry 3 "https://maven.fabricmc.net/net/fabricmc/intermediary/$GAME/intermediary-$GAME-v2.jar" -o port-work/intermediary.jar
           python3 ports/1.21.x/identity_mappings.py port-work/intermediary.jar port-work/target/intermediary-as-named.jar
           printf 'minecraftVersion=%s\nfabricApiVersion=%s\n' "$GAME" "$API" > port-work/target/gradle.properties
-          (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/1214.patch)
-          if [[ "$GAME" == 1.21.3 ]]; then
-            (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/1213.patch)
+          if [[ "$GAME" != 1.21.2 ]]; then
+            (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/121.patch)
           fi
           python3 - "$GAME" <<'PY'
-          from pathlib import Path
-          import re
           import sys
+          from pathlib import Path
           root = Path("port-work/target")
           files = [root / "src/main/resources/fabric.mod.json", *root.rglob("ReFlashAboutUI*.java"), *root.rglob("DiagnosticsReport.java")]
           for path in files:
-              path.write_text(path.read_text().replace("1.21.5", sys.argv[1]))
-          build = root / "build.gradle"
-          script = re.sub(r"fabricApi \{[\s\S]*?\n\}\n", """sourceSets {
-              gametest {
-                  compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-              }
-          }
-          """, build.read_text(), count=1)
-          script = script.replace("'-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer',\n                   ", "")
-          build.write_text(script + """
-          tasks.named('runPackagedClientGameTest') {
-              programArgs.addAll('--username', 'ReleaseTest', '--uuid', '00000000000040008000000000000001',
-                  '--accessToken', '0', '--width', '854', '--height', '480')
-          }
-          """)
+              path.write_text(path.read_text().replace("1.21.3", sys.argv[1]))
           PY
       - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
@@ -117,15 +103,8 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
           export VK_DRIVER_FILES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
           test -f "$VK_DRIVER_FILES"
-          if [[ "$GAME" == 1.21.4 ]]; then
-            renderer='https://cdn.modrinth.com/data/JYQhtZtO/versions/RAtVo03C/VulkanMod_1.21.4-0.5.6.jar'
-            checksum=833457ffed8f1f53aebab2c4e5f8b454f1f6cdde9a1c8db5f7a112de80b54c33f4a0d7e06586b3e37c5e45e872f6817ad3abede2022d1da6417342273c7e68d9
-          else
-            renderer='https://cdn.modrinth.com/data/JYQhtZtO/versions/mr9uxFGT/VulkanMod_1.21.3-0.5.3.jar'
-            checksum=ac3aabe0dc125447cf8a674eb005b4bc36865b9800aebd26243451b815ee9f8d300f30de38080d2146e899b7309ee66027d0b60988dc79f14ed9a69e426608c3
-          fi
-          curl -fLsS --retry 3 "$renderer" -o port-work/target/vulkanmod.jar
-          printf '%s  %s\n' "$checksum" port-work/target/vulkanmod.jar | sha512sum --check
+          curl -fLsS --retry 3 "$RENDERER_URL" -o port-work/target/vulkanmod.jar
+          printf '%s  %s\n' "$RENDERER_SHA" port-work/target/vulkanmod.jar | sha512sum --check
           cat >> port-work/target/build.gradle <<'GRADLE'
 
           tasks.named('runPackagedClientGameTest') {
