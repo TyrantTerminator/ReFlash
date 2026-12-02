@@ -54,6 +54,7 @@ jobs:
           for path in files:
               path.write_text(path.read_text().replace("1.21.7", sys.argv[1]))
           PY
+          (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/older.patch)
       - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
       - name: Verify the packaged mod in Minecraft ${{ matrix.minecraft }}
