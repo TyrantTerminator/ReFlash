@@ -18,6 +18,8 @@ for file in (project / "src/main/java").rglob("*.java"):
     source = file.read_text(encoding="utf-8")
     if file.stem in {"ReFlashAboutUI42", "ReFlashAboutUI60", "DiagnosticsReport"}:
         source = source.replace("1.21.11", target).replace("0.11.0-vulkan-alpha", f"0.19.109+{target}")
+    if file.stem == "CameraMixin":
+        source = source.replace("class_1937", "class_1922")
     if file.stem == "FrameGrabber":
         source = source.replace("pass.bindTexture(\"InSampler\", framebuffer.method_71639(), RenderSystem.getSamplerCache().method_75294(FilterMode.NEAREST));",
                                 "pass.bindSampler(\"InSampler\", framebuffer.method_71639());")
