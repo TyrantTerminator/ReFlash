@@ -14,8 +14,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      BUILD_RUN: '46725969303'
-      BUILD_SHA: 6b8e8c6eb6f7d237f35023ba4b8a5cf081c9e32e
+      BUILD_RUN: '46812587582'
+      BUILD_SHA: 1561433708a80d59a4b9aec1a4e280461f79a967
       TAG: v0.19.109-mc26.3
       BUNDLE: ReFlash-v0.19.109-Minecraft-26.3
     steps:
@@ -40,9 +40,9 @@ jobs:
           
           ### Verification
           
-          The Linux client test records and reopens a World Replay, checks recorded inventory during forward and backward seeks, and exports and decodes a 1440p30 MP4. The matching source ZIP rebuilds the JAR byte for byte. Physical Windows audio devices, Window MP4, VulkanMod, and cross-version replays are outside this verification. This port uses the RGBA frame readback path on OpenGL.
+          The Linux OpenGL client test records and reopens a World Replay, checks recorded inventory during forward and backward seeks, and exports and decodes a 1440p30 MP4. The matching source ZIP rebuilds the JAR byte for byte. Physical Windows audio devices, Window MP4, VulkanMod, and cross-version replays are outside this verification. This port uses the RGBA frame readback path on OpenGL.
           
-          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46725969303)
+          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46812587582)
           RELEASE_NOTES
           gh release create "$TAG" "bundle/$BUNDLE.jar" "bundle/$BUNDLE-source.zip" "bundle/$BUNDLE.jar.sha256" \
             --target "$BUILD_SHA" --prerelease --latest=false \
