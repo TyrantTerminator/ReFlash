@@ -1,0 +1,50 @@
+name: Publish ReFlash v0.19.109 for Minecraft 1.21.2
+on:
+  push:
+    branches: [stage/v0.19.109-1.21.2]
+    paths: ['.github/workflows/publish-v0.19.109-1.21.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '46913236050'
+      BUILD_SHA: 63716f80ab44254c972cc599e10b6dcaca36d2b5
+      TAG: v0.19.109-mc1.21.2
+      BUNDLE: ReFlash-v0.19.109-Minecraft-1.21.2
+    steps:
+      - name: Download the artifacts from the verified port
+        run: |
+          gh run watch "$BUILD_RUN" --interval 10 || true
+          actual=$(gh run view "$BUILD_RUN" --json headSha --jq '.headSha')
+          test "$actual" = "$BUILD_SHA"
+          test "$(gh api "repos/$GH_REPO/actions/jobs/143574108797" --jq '.conclusion')" = success
+          gh run download "$BUILD_RUN" --name "$BUNDLE-verified" --dir bundle
+          cd bundle
+          sha256sum --check "$BUNDLE.jar.sha256"
+          unzip -tq "$BUNDLE-source.zip"
+          unzip -p "$BUNDLE.jar" fabric.mod.json | jq -e '.version == "0.19.109+1.21.2" and .depends.minecraft == "1.21.2" and .environment == "client"'
+      - name: Publish the GitHub beta
+        run: |
+          cat > release-notes.md <<'RELEASE_NOTES'
+          ReFlash v0.19.109 is available for Minecraft Java 1.21.2 as a client-side Fabric beta. It includes World Replay, Window MP4, and optional Voice Enhancement (Beta), which stays off by default.
+          
+          ### Installation
+          
+          Use Java 21, Fabric Loader 0.19.3 or newer, and [Fabric API for Minecraft 1.21.2](https://modrinth.com/mod/fabric-api/version/0.106.1%2B1.21.2). The test used Fabric Loader 0.19.5. Use a separate profile for Flashback or Momenton.
+          
+          ### Verification
+          
+          The packaged Linux OpenGL client recorded and reopened a World Replay, verified recorded inventory during seeks in both directions, and exported a 1440p30 MP4 that FFmpeg decoded. The source ZIP rebuilt the JAR byte for byte. Windows audio capture, direct Window MP4 capture, and cross-version replay imports remain unverified. The same packaged JAR also passed World Replay recording, inventory seeks, and 1440p30 export with VulkanMod 0.5.3 on Mesa software Vulkan.
+          
+          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46913236050)
+          RELEASE_NOTES
+          gh release create "$TAG" "bundle/$BUNDLE.jar" "bundle/$BUNDLE-source.zip" "bundle/$BUNDLE.jar.sha256" \
+            --target "$BUILD_SHA" --prerelease --latest=false \
+            --title 'ReFlash v0.19.109 for Minecraft 1.21.2' --notes-file release-notes.md
