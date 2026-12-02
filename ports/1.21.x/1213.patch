@@ -1,0 +1,74 @@
+--- a/src/main/java/com/relapzz/momenton/mixin/client/export/ExportWindowMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/ExportWindowMixin.java
+@@ -3,20 +3,15 @@
+ import com.relapzz.momenton.export.ExportSession;
+ import net.minecraft.class_1041;
+ import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+ @Mixin(class_1041.class)
+ public class ExportWindowMixin {
+-   @Shadow
+-   private boolean field_55579;
+-
+    @Inject(method = "method_4504", at = @At("HEAD"), cancellable = true)
+    private void momenton$keepExportSize(long window, int width, int height, CallbackInfo info) {
+       if (ExportSession.isExporting()) {
+-         this.field_55579 = width == 0 || height == 0;
+          info.cancel();
+       }
+    }
+--- a/src/main/java/com/relapzz/momenton/record/Recorder.java
++++ b/src/main/java/com/relapzz/momenton/record/Recorder.java
+@@ -140,7 +140,7 @@
+    }
+ 
+    public static void onPacket(class_2596<?> packet) {
+-      if (packet.method_65080().comp_2230() == class_2598.field_11942) {
++      if (packet.method_55846().comp_2230() == class_2598.field_11942) {
+          SessionSetup.accept(packet);
+          Recorder recorder = active;
+          if (recorder != null) {
+@@ -347,7 +347,7 @@
+       } catch (Exception var4) {
+          if (!this.encodeErrorLogged) {
+             this.encodeErrorLogged = true;
+-            Momenton.LOGGER.warn("Dropping packets that will not re-encode, first was {}", packet.method_65080(), var4);
++            Momenton.LOGGER.warn("Dropping packets that will not re-encode, first was {}", packet.method_55846(), var4);
+          }
+ 
+          return null;
+--- a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
++++ b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+@@ -104,8 +104,7 @@
+             class_5893.field_40700,
+             class_5893.field_29138,
+             class_5893.field_29139,
+-            class_5893.field_52324,
+-            class_5893.field_54981
++            class_5893.field_52324
+          ),
+          List.of()
+       );
+@@ -121,7 +120,6 @@
+                      entry.method_2959(),
+                      entry.method_2958(),
+                      entry.method_2971(),
+-                     entry.method_65195(),
+                      entry.method_62154(),
+                      null
+                   )
+--- a/src/main/java/com/relapzz/momenton/ui/ExportFailedScreen.java
++++ b/src/main/java/com/relapzz/momenton/ui/ExportFailedScreen.java
+@@ -57,7 +57,7 @@
+       super.method_25394(context, mouseX, mouseY, deltaTicks);
+       context.method_27534(this.field_22793, this.field_22785, this.field_22789 / 2, 10, -1);
+       context.method_27534(this.field_22793, this.cause, this.field_22789 / 2, 26, -43691);
+-      context.method_65179(this.field_22793, this.hint, 10, 40, this.field_22789 - 20, -6250336);
++      context.method_51440(this.field_22793, this.hint, 10, 40, this.field_22789 - 20, -6250336);
+    }
+ 
+    @Override

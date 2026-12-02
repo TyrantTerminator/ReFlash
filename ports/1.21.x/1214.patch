@@ -1,0 +1,1064 @@
+diff --git a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
+index 7e0e1dd..69e1e79 100644
+--- a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
++++ b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
+@@ -4,136 +4,145 @@ import com.relapzz.momenton.playback.ReplaySession;
+ import dev.reflash.client.NativeReplayExporter;
+ import dev.reflash.client.ReFlashClient;
+ import dev.reflash.client.ReFlashReplayBridge;
++import dev.reflash.client.ReFlashTextEntryScreen;
+ import dev.reflash.core.Preferences;
+ import dev.reflash.core.ReplayProject;
+-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
++import net.fabricmc.api.ClientModInitializer;
++import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+ import net.fabricmc.loader.api.FabricLoader;
++import net.minecraft.class_310;
+ import net.minecraft.class_442;
+ import net.minecraft.class_490;
++import net.minecraft.class_525;
+ 
+ import java.io.IOException;
+-import java.io.UncheckedIOException;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+-import java.util.zip.ZipFile;
+ 
+-public final class PackagedReplayTest implements FabricClientGameTest {
+-    @Override
+-    public void runTest(ClientGameTestContext context) {
+-        Path replay;
+-        context.runOnClient(client -> {
+-            client.field_1690.method_42503().method_41748(4);
+-            client.field_1690.method_42510().method_41748(5);
+-        });
+-        var worldBuilder = context.worldBuilder();
+-        try (TestSingleplayerContext world = worldBuilder.create()) {
+-            context.waitFor(client -> client.field_1687 != null && client.field_1724 != null
+-                    && client.field_1769.method_3281(), 400);
+-            replay = record(context);
+-        }
+-        context.runOnClient(client -> {
+-            require(ReFlashReplayBridge.openReplay(client, replay), "Could not open the recorded replay");
+-        });
+-        context.waitFor(client -> ReFlashReplayBridge.isInReplay() && client.field_1687 != null, 400);
+-        try {
+-            verifyInventoryTransitions(context);
+-            System.out.println("ReFlash: recorded and played back " + replay.getFileName());
+-            export(context, replay);
+-        } finally {
+-            context.runOnClient(client -> client.method_18096(new class_442(), false));
+-        }
+-        context.waitFor(client -> client.method_1562() == null && !ReFlashReplayBridge.isInReplay());
++public final class PackagedReplayTest implements ClientModInitializer {
++    private enum Phase {
++        TITLE, CREATE, WORLD, OPEN_INVENTORY, CLOSE_INVENTORY, STOP_RECORDING,
++        DISMISS_SAVE, REOPEN, START_SEEKS, INVENTORY_ON, INVENTORY_OFF,
++        BACKWARD_INVENTORY, FINAL_CLEAR, EXPORTED, DONE
+     }
+ 
+-    private Path record(ClientGameTestContext context) {
+-        Path folder = ReFlashReplayBridge.replayFolder(FabricLoader.getInstance().getGameDir());
++    private Phase phase = Phase.TITLE;
++    private long deadline = System.nanoTime() + 150_000_000_000L;
++    private final Path gameDir = FabricLoader.getInstance().getGameDir();
++    private Path replay;
+ 
+-        context.runOnClient(client -> {
+-            require(ReFlashReplayBridge.backendPresent(), "Embedded replay engine is unavailable");
+-            ReFlashClient.preferences().setRecordingMode(Preferences.RecordingMode.REPLAY_DATA);
+-            require(ReFlashClient.toggleRecording(client), "Could not start World Replay recording");
+-        });
+-        context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 12, 400);
+-        context.runOnClient(client -> client.method_1507(new class_490(client.field_1724)));
+-        context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 28, 400);
+-        context.runOnClient(client -> client.field_1724.method_3137());
+-        context.waitFor(client -> ReFlashReplayBridge.recordingTicks() >= 50, 400);
+-        context.runOnClient(client -> {
+-            require(ReFlashClient.toggleRecording(client), "Could not stop World Replay recording");
+-        });
+-        context.waitFor(client -> findCompletedReplay(folder) != null, 400);
+-        return findCompletedReplay(folder);
+-    }
+-
+-    private void verifyInventoryTransitions(ClientGameTestContext context) {
+-        context.waitFor(client -> client.field_1724 != null && client.field_1755 == null, 400);
+-        context.runOnClient(client -> {
+-            if (!ReplaySession.isPaused()) {
+-                ReplaySession.togglePause();
+-            }
+-            ReplaySession.seek(20);
+-        });
+-        context.waitFor(client -> client.field_1755 instanceof class_490, 100);
+-        context.runOnClient(client -> ReplaySession.seek(36));
+-        context.waitFor(client -> client.field_1755 == null, 100);
+-        context.runOnClient(client -> ReplaySession.seek(20));
+-        context.waitFor(client -> client.field_1755 instanceof class_490, 100);
+-        context.runOnClient(client -> ReplaySession.seek(36));
+-        context.waitFor(client -> client.field_1755 == null, 100);
+-        System.out.println("ReFlash: inventory opened and cleared during forward and backward replay seeks");
++    @Override
++    public void onInitializeClient() {
++        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+     }
+ 
+-    private void export(ClientGameTestContext context, Path replay) {
+-        Path gameDir = FabricLoader.getInstance().getGameDir();
+-        ReplayProject project;
+-        try {
+-            project = ReplayProject.open(replay);
+-        } catch (IOException error) {
+-            throw new UncheckedIOException(error);
++    private void tick(class_310 client) {
++        if (phase != Phase.DONE && System.nanoTime() > deadline) {
++            throw new AssertionError("Replay test timed out in " + phase);
+         }
+-        context.runOnClient(client -> {
+-            require(NativeReplayExporter.render(client, null, gameDir, project, 30),
+-                    "Native export did not start: " + NativeReplayExporter.status());
+-        });
+-        Path log = gameDir.resolve("logs/latest.log");
+-        context.waitFor(client -> exportSaved(log), 1600);
+-        System.out.println("ReFlash: native export completed at 30 FPS");
+-    }
+-
+-    private boolean exportSaved(Path log) {
+         try {
+-            return Files.readString(log).contains("Export saved to ");
+-        } catch (IOException error) {
+-            throw new UncheckedIOException(error);
+-        }
+-    }
+-
+-    private Path findCompletedReplay(Path folder) {
+-        if (!Files.isDirectory(folder)) {
+-            return null;
+-        }
+-        try (var files = Files.list(folder)) {
+-            return files.filter(path -> path.getFileName().toString().endsWith(".reflash"))
+-                    .filter(this::hasMetadata)
+-                    .findFirst().orElse(null);
+-        } catch (IOException error) {
+-            throw new UncheckedIOException(error);
++            advance(client);
++        } catch (ReflectiveOperationException | IOException e) {
++            throw new AssertionError("Replay test failed in " + phase, e);
+         }
+     }
+ 
+-    private boolean hasMetadata(Path path) {
+-        try (ZipFile archive = new ZipFile(path.toFile())) {
+-            return archive.getEntry("metadata.json") != null;
+-        } catch (IOException stillSaving) {
+-            return false;
++    private void advance(class_310 client) throws ReflectiveOperationException, IOException {
++        switch (phase) {
++            case TITLE -> {
++                if (!(client.field_1755 instanceof class_442) || client.method_18506() != null) return;
++                client.field_1690.method_42503().method_41748(4);
++                client.field_1690.method_42510().method_41748(5);
++                phase = Phase.CREATE;
++                class_525.method_64248(client, client.field_1755);
++            }
++            case CREATE -> {
++                if (!(client.field_1755 instanceof class_525 create)) return;
++                var createLevel = class_525.class.getDeclaredMethod("method_2736");
++                createLevel.setAccessible(true);
++                phase = Phase.WORLD;
++                createLevel.invoke(create);
++            }
++            case WORLD -> {
++                if (client.field_1687 == null || client.field_1724 == null || client.field_1755 != null
++                        || !client.field_1773.method_19418().method_19332()) return;
++                require(ReFlashReplayBridge.backendPresent(), "Embedded replay engine is unavailable");
++                ReFlashClient.preferences().setRecordingMode(Preferences.RecordingMode.REPLAY_DATA);
++                require(ReFlashClient.toggleRecording(client), "Could not start World Replay recording");
++                phase = Phase.OPEN_INVENTORY;
++            }
++            case OPEN_INVENTORY -> {
++                if (ReFlashReplayBridge.recordingTicks() < 12) return;
++                client.method_1507(new class_490(client.field_1724));
++                phase = Phase.CLOSE_INVENTORY;
++            }
++            case CLOSE_INVENTORY -> {
++                if (ReFlashReplayBridge.recordingTicks() < 28) return;
++                require(client.field_1755 instanceof class_490, "Recording inventory closed early");
++                client.field_1724.method_3137();
++                phase = Phase.STOP_RECORDING;
++            }
++            case STOP_RECORDING -> {
++                if (ReFlashReplayBridge.recordingTicks() < 50) return;
++                require(ReFlashClient.toggleRecording(client), "Could not stop World Replay recording");
++                phase = Phase.DISMISS_SAVE;
++            }
++            case DISMISS_SAVE -> {
++                if (!(client.field_1755 instanceof ReFlashTextEntryScreen save)) return;
++                var recordings = ReFlashReplayBridge.replayFolder(gameDir);
++                try (var files = Files.list(recordings)) {
++                    replay = files.filter(path -> path.getFileName().toString().endsWith(".reflash"))
++                            .findFirst().orElseThrow();
++                }
++                save.method_25419();
++                phase = Phase.REOPEN;
++                client.method_18096(new class_442(), false);
++            }
++            case REOPEN -> {
++                if (client.field_1687 != null) return;
++                require(ReFlashReplayBridge.openReplay(client, replay), "Could not open the recorded replay");
++                phase = Phase.START_SEEKS;
++            }
++            case START_SEEKS -> {
++                if (!ReplaySession.isPlaying() || client.field_1724 == null || client.field_1755 != null) return;
++                if (!ReplaySession.isPaused()) ReplaySession.togglePause();
++                ReplaySession.seek(20);
++                phase = Phase.INVENTORY_ON;
++            }
++            case INVENTORY_ON -> {
++                if (!(client.field_1755 instanceof class_490)) return;
++                ReplaySession.seek(36);
++                phase = Phase.INVENTORY_OFF;
++            }
++            case INVENTORY_OFF -> {
++                if (client.field_1755 != null) return;
++                ReplaySession.seek(20);
++                phase = Phase.BACKWARD_INVENTORY;
++            }
++            case BACKWARD_INVENTORY -> {
++                if (!(client.field_1755 instanceof class_490)) return;
++                ReplaySession.seek(36);
++                phase = Phase.FINAL_CLEAR;
++            }
++            case FINAL_CLEAR -> {
++                if (client.field_1755 != null) return;
++                System.out.println("ReFlash: inventory opened and cleared during forward and backward replay seeks");
++                var project = ReplayProject.open(replay);
++                require(NativeReplayExporter.render(client, null, gameDir, project, 30),
++                        "Native export did not start: " + NativeReplayExporter.status());
++                phase = Phase.EXPORTED;
++            }
++            case EXPORTED -> {
++                if (!Files.readString(gameDir.resolve("logs/latest.log")).contains("Export saved to ")) return;
++                System.out.println("ReFlash: packaged client test passed");
++                phase = Phase.DONE;
++                client.method_1592();
++            }
++            case DONE -> {}
+         }
+     }
+ 
+     private static void require(boolean condition, String message) {
+-        if (!condition) {
+-            throw new AssertionError(message);
+-        }
++        if (!condition) throw new AssertionError(message);
+     }
+ }
+diff --git a/src/gametest/resources/fabric.mod.json b/src/gametest/resources/fabric.mod.json
+index b960c18..92379ec 100644
+--- a/src/gametest/resources/fabric.mod.json
++++ b/src/gametest/resources/fabric.mod.json
+@@ -4,7 +4,7 @@
+   "version": "1.0.0",
+   "environment": "client",
+   "entrypoints": {
+-    "fabric-client-gametest": [
++    "client": [
+       "dev.reflash.gametest.PackagedReplayTest"
+     ]
+   },
+diff --git a/src/main/java/com/relapzz/momenton/export/ExportSession.java b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+index aeae636..5b5190a 100644
+--- a/src/main/java/com/relapzz/momenton/export/ExportSession.java
++++ b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+@@ -94,7 +94,7 @@ public final class ExportSession {
+       this.video = video;
+       this.audio = audio;
+       this.timings = new ExportTimings(format.bytes(settings.width(), settings.height()));
+-      this.grabber = new FrameGrabber(settings.width(), settings.height(), format, this.timings);
++      this.grabber = new FrameGrabber(settings.width(), settings.height(), this.timings);
+       this.overlay = new ExportProgressOverlay(client, settings.width(), settings.height());
+       this.overlay.reflash$setBottomUpSource(format.bottomUp());
+       this.progress = new ExportProgress(frames);
+@@ -133,7 +133,7 @@ public final class ExportSession {
+             Path pcm = output.resolveSibling("reflash-audio-" + output.getFileName() + ".pcm");
+             delete(video);
+             delete(pcm);
+-            FrameFormat format = FrameGrabber.format(settings.ffmpegArgs(), settings.width(), settings.height());
++            FrameFormat format = FrameFormat.RGBA_TOP_DOWN;
+ 
+             FfmpegProcess ffmpeg;
+             try {
+@@ -347,10 +347,6 @@ public final class ExportSession {
+    }
+ 
+    private void grabbed() {
+-      if (false) {
+-         this.overlay.capture(this.client.method_1522().method_30277());
+-      }
+-
+       long start = System.nanoTime();
+ 
+       try {
+diff --git a/src/main/java/com/relapzz/momenton/export/FrameGrabber.java b/src/main/java/com/relapzz/momenton/export/FrameGrabber.java
+index 963aa7f..4d91ce6 100644
+--- a/src/main/java/com/relapzz/momenton/export/FrameGrabber.java
++++ b/src/main/java/com/relapzz/momenton/export/FrameGrabber.java
+@@ -1,174 +1,81 @@
+ package com.relapzz.momenton.export;
+ 
+-import com.mojang.blaze3d.buffers.GpuBuffer;
+-import com.mojang.blaze3d.buffers.GpuBuffer.ReadView;
+-import com.mojang.blaze3d.buffers.BufferType;
+-import com.mojang.blaze3d.buffers.BufferUsage;
+-import com.mojang.blaze3d.pipeline.RenderPipeline;
+-import com.mojang.blaze3d.platform.DepthTestFunction;
+-import com.mojang.blaze3d.systems.CommandEncoder;
+-import com.mojang.blaze3d.systems.GpuDevice;
+-import com.mojang.blaze3d.systems.RenderPass;
+-import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.blaze3d.textures.GpuTexture;
+-import com.mojang.blaze3d.textures.TextureFormat;
+-import com.mojang.blaze3d.vertex.VertexFormat.class_5596;
+-import com.relapzz.momenton.Momenton;
++import com.relapzz.momenton.mixin.client.export.NativeImageAccessor;
+ import java.nio.ByteBuffer;
+-import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.util.OptionalInt;
+ import java.util.concurrent.CompletableFuture;
+ import java.util.function.Function;
++import net.minecraft.class_1011;
+ import net.minecraft.class_276;
+-import net.minecraft.class_290;
+-import net.minecraft.class_310;
++import net.minecraft.class_318;
++import org.lwjgl.system.MemoryUtil;
+ 
+ final class FrameGrabber implements AutoCloseable {
+-   private static final int BUFFERS = 4;
+-   private static final RenderPipeline NV12 = RenderPipeline.builder()
+-      .withLocation(Momenton.id("pipeline/nv12"))
+-      .withVertexShader("core/screenquad")
+-      .withFragmentShader(Momenton.id("core/nv12"))
+-      .withSampler("InSampler")
+-      .withDepthWrite(false)
+-      .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+-      .withVertexFormat(class_290.field_1592, class_5596.field_27379)
+-      .build();
+-   private final ArrayDeque<GpuBuffer> free = new ArrayDeque<>();
+-   private final List<FrameGrabber.Copy> copying = new ArrayList<>();
++   private static final int IN_FLIGHT_LIMIT = 4;
++
++   private final List<CompletableFuture<?>> pending = new ArrayList<>();
+    private final ExportTimings timings;
+    private final int width;
+    private final int height;
+-   private final int bytes;
+-   private final GpuTexture nv12;
+-   private int pending;
+-   private boolean closed;
+ 
+-   FrameGrabber(int width, int height, FrameFormat format, ExportTimings timings) {
+-      this.timings = timings;
++   FrameGrabber(int width, int height, ExportTimings timings) {
+       this.width = width;
+       this.height = height;
+-      this.bytes = format.bytes(width, height);
+-      GpuDevice device = RenderSystem.getDevice();
+-      if (format == FrameFormat.NV12) {
+-         this.nv12 = device.createTexture(() -> "Momenton NV12 frame", TextureFormat.RGBA8, width / 4, format.rows(height), 1);
+-      } else {
+-         this.nv12 = null;
+-      }
+-
+-      int size = VulkanMod.LOADED ? FrameFormat.RGBA.bytes(width + 1, height + 1) : this.bytes;
++      this.timings = timings;
++   }
+ 
+-      for (int i = 0; i < 4; i++) {
+-         this.free.add(device.createBuffer(() -> "Momenton frame grab", BufferType.PIXEL_PACK, BufferUsage.DYNAMIC_READ, size));
++   boolean grab(class_276 framebuffer, Function<ByteBuffer, CompletableFuture<?>> sink) {
++      pending.removeIf(CompletableFuture::isDone);
++      if (pending.size() >= IN_FLIGHT_LIMIT || framebuffer.field_1482 < width || framebuffer.field_1481 < height) {
++         return false;
+       }
+-   }
+ 
+-   static FrameFormat format(String args, int width, int height) {
+-      if (VulkanMod.LOADED) {
+-         boolean bgra = VulkanMod.bgra(class_310.method_1551().method_1522().method_30277());
+-         if (!args.contains("%INPUT%")) {
+-            return bgra ? FrameFormat.BGRA_TOP_DOWN : FrameFormat.RGBA_TOP_DOWN;
+-         } else {
+-            return bgra ? FrameFormat.NV12_FROM_BGRA : FrameFormat.NV12_FROM_RGBA;
+-         }
+-      } else if (args.contains("%INPUT%") && width % 4 == 0 && height % 2 == 0) {
+-         try {
+-            if (RenderSystem.getDevice().precompilePipeline(NV12).isValid()) {
+-               return FrameFormat.NV12;
++      long start = System.nanoTime();
++      // VulkanMod supplies its own implementation of the game's framebuffer readback.
++      class_1011 frame = class_318.method_1663(framebuffer);
++      class_1011 cropped = null;
++      try {
++         class_1011 pixels = frame;
++         if (frame.method_4307() != width || frame.method_4323() != height) {
++            cropped = new class_1011(width, height, false);
++            long source = address(frame);
++            long target = address(cropped);
++            for (int y = 0; y < height; y++) {
++               MemoryUtil.memCopy(source + y * frame.method_4307() * 4L, target + y * width * 4L, width * 4L);
+             }
+-
+-            Momenton.LOGGER.warn("The NV12 conversion shader did not compile, exporting RGBA frames");
+-         } catch (RuntimeException var4) {
+-            Momenton.LOGGER.warn("The NV12 conversion shader could not be built, exporting RGBA frames", (Throwable)var4);
++            pixels = cropped;
+          }
+-
+-         return FrameFormat.RGBA;
+-      } else {
+-         return FrameFormat.RGBA;
+-      }
+-   }
+-
+-   boolean grab(class_276 framebuffer, Function<ByteBuffer, CompletableFuture<?>> sink) {
+-      this.reclaim();
+-      GpuTexture source = framebuffer.method_30277();
+-      if (!VulkanMod.LOADED || (source.getWidth(0) & -2) == this.width && (source.getHeight(0) & -2) == this.height) {
+-         GpuBuffer buffer = this.free.poll();
+-         if (buffer == null) {
+-            return false;
++         timings.map(System.nanoTime() - start);
++         CompletableFuture<?> copied = sink.apply(MemoryUtil.memByteBuffer(address(pixels), width * height * 4));
++         class_1011 ownedPixels = pixels;
++         pending.add(copied.whenComplete((result, error) -> ownedPixels.close()));
++         if (pixels == frame) {
++            frame = null;
+          } else {
+-            this.pending++;
+-            CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+-            if (this.nv12 != null) {
+-               long start = System.nanoTime();
+-
+-               try (RenderPass pass = encoder.createRenderPass(this.nv12, OptionalInt.empty())) {
+-                  pass.setPipeline(NV12);
+-                  pass.bindSampler("InSampler", source);
+-                  pass.draw(0, 3);
+-               }
+-
+-               this.timings.convert(System.nanoTime() - start);
+-               encoder.copyTextureToBuffer(this.nv12, buffer, 0, () -> this.deliver(buffer, sink), 0);
+-               return true;
+-            } else if (VulkanMod.LOADED) {
+-               VulkanMod.flush();
+-               Object commands = VulkanMod.nextCommandBuffer();
+-               encoder.copyTextureToBuffer(source, buffer, 0, () -> this.deliver(buffer, sink), 0, 0, 0, this.width, this.height);
+-               VulkanMod.release(commands);
+-               return true;
+-            } else {
+-               encoder.copyTextureToBuffer(source, buffer, 0, () -> this.deliver(buffer, sink), 0, 0, 0, this.width, this.height);
+-               return true;
+-            }
++            cropped = null;
+          }
+-      } else {
+-         return false;
++         return true;
++      } finally {
++         if (frame != null) frame.close();
++         if (cropped != null) cropped.close();
+       }
+    }
+ 
++   private static long address(class_1011 image) {
++      return ((NativeImageAccessor)(Object)image).reflash$pixels();
++   }
++
+    boolean idle() {
+-      this.reclaim();
+-      return this.pending == 0 && this.copying.isEmpty();
++      pending.removeIf(CompletableFuture::isDone);
++      return pending.isEmpty();
+    }
+ 
+    @Override
+    public void close() {
+-      this.closed = true;
+-      this.copying.forEach(copy -> copy.done().exceptionally(error -> null).join());
+-      this.reclaim();
+-      this.free.forEach(GpuBuffer::close);
+-      this.free.clear();
+-      if (this.nv12 != null) {
+-         this.nv12.close();
+-      }
+-   }
+-
+-   private void deliver(GpuBuffer buffer, Function<ByteBuffer, CompletableFuture<?>> sink) {
+-      this.pending--;
+-      if (this.closed) {
+-         buffer.close();
+-      } else {
+-         long start = System.nanoTime();
+-         ReadView view = RenderSystem.getDevice().createCommandEncoder().readBuffer(buffer);
+-         this.timings.map(System.nanoTime() - start);
+-         this.copying.add(new FrameGrabber.Copy(buffer, view, sink.apply(view.data().slice(0, this.bytes))));
++      for (var copy : pending) {
++         copy.handle((result, error) -> null).join();
+       }
+-   }
+-
+-   private void reclaim() {
+-      this.copying.removeIf(copy -> {
+-         if (!copy.done().isDone()) {
+-            return false;
+-         } else {
+-            copy.view().close();
+-            this.free.add(copy.buffer());
+-            return true;
+-         }
+-      });
+-   }
+-
+-   private record Copy(GpuBuffer buffer, ReadView view, CompletableFuture<?> done) {
++      pending.clear();
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/export/VulkanMod.java b/src/main/java/com/relapzz/momenton/export/VulkanMod.java
+index 764174d..842c9ed 100644
+--- a/src/main/java/com/relapzz/momenton/export/VulkanMod.java
++++ b/src/main/java/com/relapzz/momenton/export/VulkanMod.java
+@@ -1,64 +1,18 @@
+ package com.relapzz.momenton.export;
+ 
+-import com.mojang.blaze3d.textures.GpuTexture;
+ import java.lang.invoke.MethodHandle;
+ import java.lang.invoke.MethodHandles;
+ import java.lang.invoke.MethodType;
+ import java.lang.invoke.MethodHandles.Lookup;
+ import java.util.Queue;
+ import net.fabricmc.loader.api.FabricLoader;
+-import org.lwjgl.system.MemoryStack;
+ 
+ public final class VulkanMod {
+    public static final boolean LOADED = FabricLoader.getInstance().isModLoaded("vulkanmod");
+-   private static final int B8G8R8A8_UNORM = 44;
+ 
+    private VulkanMod() {
+    }
+ 
+-   static void flush() {
+-      try {
+-         Object renderer = (Object)VulkanMod.Handles.RENDERER.invokeExact();
+-         VulkanMod.Handles.FLUSH.invokeExact((Object)renderer);
+-         VulkanMod.Handles.BOUND_PIPELINE.invokeExact((Object)renderer, (long)0L);
+-      } catch (Throwable var1) {
+-         throw new IllegalStateException(var1);
+-      }
+-   }
+-
+-   static Object nextCommandBuffer() {
+-      try {
+-         Object pool = (Object)VulkanMod.Handles.GRAPHICS_POOL.invokeExact();
+-         Queue<?> available = (Queue)VulkanMod.Handles.AVAILABLE.invokeExact((Object)pool);
+-         if (available.isEmpty()) {
+-            try (MemoryStack stack = MemoryStack.stackPush()) {
+-               Object availableBuffer = (Object)VulkanMod.Handles.TAKE.invokeExact(pool, stack);
+-               VulkanMod.Handles.RESET.invokeExact(availableBuffer);
+-            }
+-         }
+-
+-         return available.peek();
+-      } catch (Throwable var2) {
+-         throw new IllegalStateException(var2);
+-      }
+-   }
+-
+-   static void release(Object commandBuffer) {
+-      try {
+-         VulkanMod.Handles.RESET.invokeExact((Object)commandBuffer);
+-      } catch (Throwable var2) {
+-         throw new IllegalStateException(var2);
+-      }
+-   }
+-
+-   static boolean bgra(GpuTexture texture) {
+-      try {
+-         return (int)VulkanMod.Handles.FORMAT.invokeExact((GpuTexture)texture) == 44;
+-      } catch (Throwable var2) {
+-         throw new IllegalStateException(var2);
+-      }
+-   }
+-
+    static boolean terrainBuilt() {
+       try {
+          Object dispatcher = (Object)VulkanMod.Handles.DISPATCHER.invokeExact();
+@@ -72,53 +26,18 @@ public final class VulkanMod {
+    }
+ 
+    private static final class Handles {
+-      static final MethodHandle RENDERER;
+-      static final MethodHandle FLUSH;
+-      static final MethodHandle BOUND_PIPELINE;
+-      static final MethodHandle FORMAT;
+       static final MethodHandle GRAPH_NEEDS_UPDATE;
+       static final MethodHandle DISPATCHER;
+       static final MethodHandle IDLE;
+       static final MethodHandle HIGH_PRIORITY;
+       static final MethodHandle LOW_PRIORITY;
+-      static final MethodHandle GRAPHICS_POOL;
+-      static final MethodHandle AVAILABLE;
+-      static final MethodHandle TAKE;
+-      static final MethodHandle RESET;
+ 
+       static {
+          try {
+             Lookup lookup = MethodHandles.lookup();
+-            Class<?> devices = Class.forName("net.vulkanmod.vulkan.device.DeviceManager");
+-            Class<?> graphicsQueue = Class.forName("net.vulkanmod.vulkan.queue.GraphicsQueue");
+-            Class<?> pool = Class.forName("net.vulkanmod.vulkan.queue.CommandPool");
+-            Class<?> commandBuffer = Class.forName("net.vulkanmod.vulkan.queue.CommandPool$CommandBuffer");
+-            GRAPHICS_POOL = MethodHandles.filterReturnValue(
+-                  lookup.findStatic(devices, "getGraphicsQueue", MethodType.methodType(graphicsQueue)),
+-                  lookup.findVirtual(graphicsQueue, "getCommandPool", MethodType.methodType(pool))
+-               )
+-               .asType(MethodType.methodType(Object.class));
+-            AVAILABLE = MethodHandles.privateLookupIn(pool, lookup)
+-               .findGetter(pool, "availableCmdBuffers", Queue.class)
+-               .asType(MethodType.methodType(Queue.class, Object.class));
+-            TAKE = lookup.findVirtual(pool, "getCommandBuffer", MethodType.methodType(commandBuffer, MemoryStack.class))
+-               .asType(MethodType.methodType(Object.class, Object.class, MemoryStack.class));
+-            RESET = lookup.findVirtual(commandBuffer, "reset", MethodType.methodType(void.class)).asType(MethodType.methodType(void.class, Object.class));
+-            Class<?> renderer = Class.forName("net.vulkanmod.vulkan.Renderer");
+-            Class<?> texture = Class.forName("net.vulkanmod.render.engine.VkGpuTexture");
+-            Class<?> image = Class.forName("net.vulkanmod.vulkan.texture.VulkanImage");
+             Class<?> world = Class.forName("net.vulkanmod.render.chunk.WorldRenderer");
+             Class<?> dispatcher = Class.forName("net.vulkanmod.render.chunk.build.task.TaskDispatcher");
+             MethodHandle worldRenderer = lookup.findStatic(world, "getInstance", MethodType.methodType(world));
+-            RENDERER = lookup.findStatic(renderer, "getInstance", MethodType.methodType(renderer)).asType(MethodType.methodType(Object.class));
+-            FLUSH = lookup.findVirtual(renderer, "flushCmds", MethodType.methodType(void.class)).asType(MethodType.methodType(void.class, Object.class));
+-            BOUND_PIPELINE = MethodHandles.privateLookupIn(renderer, lookup)
+-               .findSetter(renderer, "boundPipelineHandle", long.class)
+-               .asType(MethodType.methodType(void.class, Object.class, long.class));
+-            FORMAT = MethodHandles.filterReturnValue(
+-                  lookup.findVirtual(texture, "getVulkanImage", MethodType.methodType(image)), lookup.findGetter(image, "format", int.class)
+-               )
+-               .asType(MethodType.methodType(int.class, GpuTexture.class));
+             GRAPH_NEEDS_UPDATE = MethodHandles.filterReturnValue(
+                worldRenderer, lookup.findVirtual(world, "graphNeedsUpdate", MethodType.methodType(boolean.class))
+             );
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/ClientWorldMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/ClientWorldMixin.java
+index 33680c2..676375c 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/ClientWorldMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/ClientWorldMixin.java
+@@ -2,6 +2,7 @@ package com.relapzz.momenton.mixin.client;
+ 
+ import com.relapzz.momenton.record.LocalPrediction;
+ import net.minecraft.class_1297;
++import net.minecraft.class_1657;
+ import net.minecraft.class_2338;
+ import net.minecraft.class_3414;
+ import net.minecraft.class_3419;
+@@ -14,14 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+ @Mixin(class_638.class)
+ public class ClientWorldMixin {
+-   @Inject(method = "method_8444(Lnet/minecraft/class_1297;ILnet/minecraft/class_2338;I)V", at = @At("HEAD"))
+-   private void momenton$worldEvent(class_1297 source, int eventId, class_2338 pos, int data, CallbackInfo info) {
++   @Inject(method = "method_8444(Lnet/minecraft/class_1657;ILnet/minecraft/class_2338;I)V", at = @At("HEAD"))
++   private void momenton$worldEvent(class_1657 source, int eventId, class_2338 pos, int data, CallbackInfo info) {
+       LocalPrediction.worldEvent(source, eventId, pos, data);
+    }
+ 
+-   @Inject(method = "method_8465(Lnet/minecraft/class_1297;DDDLnet/minecraft/class_6880;Lnet/minecraft/class_3419;FFJ)V", at = @At("HEAD"))
++   @Inject(method = "method_8465(Lnet/minecraft/class_1657;DDDLnet/minecraft/class_6880;Lnet/minecraft/class_3419;FFJ)V", at = @At("HEAD"))
+    private void momenton$sound(
+-      class_1297 source,
++      class_1657 source,
+       double x,
+       double y,
+       double z,
+@@ -36,11 +37,11 @@ public class ClientWorldMixin {
+    }
+ 
+    @Inject(
+-      method = "method_8449(Lnet/minecraft/class_1297;Lnet/minecraft/class_1297;Lnet/minecraft/class_6880;Lnet/minecraft/class_3419;FFJ)V",
++      method = "method_8449(Lnet/minecraft/class_1657;Lnet/minecraft/class_1297;Lnet/minecraft/class_6880;Lnet/minecraft/class_3419;FFJ)V",
+       at = @At("HEAD")
+    )
+    private void momenton$entitySound(
+-      class_1297 source, class_1297 entity, class_6880<class_3414> sound, class_3419 category, float volume, float pitch, long seed, CallbackInfo info
++      class_1657 source, class_1297 entity, class_6880<class_3414> sound, class_3419 category, float volume, float pitch, long seed, CallbackInfo info
+    ) {
+       LocalPrediction.entitySound(source, entity, sound, category, volume, pitch, seed);
+    }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyClientChunkManagerMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyClientChunkManagerMixin.java
+index 08c5c7e..d7477f0 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyClientChunkManagerMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyClientChunkManagerMixin.java
+@@ -1,13 +1,12 @@
+ package com.relapzz.momenton.mixin.client;
+ 
+ import com.relapzz.momenton.record.WorldSnapshot;
+-import java.util.Map;
+ import java.util.function.Consumer;
+ import net.minecraft.class_1923;
+ import net.minecraft.class_2540;
+ import net.minecraft.class_2818;
+ import net.minecraft.class_631;
+-import net.minecraft.class_2902.class_2903;
++import net.minecraft.class_2487;
+ import net.minecraft.class_6603.class_6605;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -17,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(class_631.class)
+ public class SnapshotDirtyClientChunkManagerMixin {
+-   @Inject(method = "method_16020(IILnet/minecraft/class_2540;Ljava/util/Map;Ljava/util/function/Consumer;)Lnet/minecraft/class_2818;", at = @At("HEAD"))
++   @Inject(method = "method_16020(IILnet/minecraft/class_2540;Lnet/minecraft/class_2487;Ljava/util/function/Consumer;)Lnet/minecraft/class_2818;", at = @At("HEAD"))
+    private void momenton$chunkLoaded(
+-      int x, int z, class_2540 buf, Map<class_2903, long[]> heightmaps, Consumer<class_6605> blockEntities, CallbackInfoReturnable<class_2818> info
++      int x, int z, class_2540 buf, class_2487 heightmaps, Consumer<class_6605> blockEntities, CallbackInfoReturnable<class_2818> info
+    ) {
+       WorldSnapshot.markDirtyAround(x, z);
+    }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyWorldChunkMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyWorldChunkMixin.java
+index 681e9d8..79c3a8a 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyWorldChunkMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/SnapshotDirtyWorldChunkMixin.java
+@@ -19,8 +19,8 @@ public class SnapshotDirtyWorldChunkMixin {
+    @Final
+    class_1937 field_12858;
+ 
+-   @Inject(method = "method_12010(Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;I)Lnet/minecraft/class_2680;", at = @At("HEAD"))
+-   private void momenton$blockChanged(class_2338 pos, class_2680 state, int flags, CallbackInfoReturnable<class_2680> info) {
++   @Inject(method = "method_12010(Lnet/minecraft/class_2338;Lnet/minecraft/class_2680;Z)Lnet/minecraft/class_2680;", at = @At("HEAD"))
++   private void momenton$blockChanged(class_2338 pos, class_2680 state, boolean moved, CallbackInfoReturnable<class_2680> info) {
+       if (this.field_12858.method_8608()) {
+          WorldSnapshot.markDirtyAround(class_4076.method_18675(pos.method_10263()), class_4076.method_18675(pos.method_10260()));
+       }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundEngineMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundEngineMixin.java
+index 72e4571..04dff23 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundEngineMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/audio/SoundEngineMixin.java
+@@ -8,8 +8,6 @@ import net.minecraft.class_4225;
+ import org.lwjgl.system.MemoryStack;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+ 
+ @Mixin(class_4225.class)
+ public class SoundEngineMixin {
+@@ -18,10 +16,13 @@ public class SoundEngineMixin {
+       return LoopbackRenderer.isActive() ? LoopbackRenderer.openDevice() : (Long)original.call(new Object[]{deviceSpecifier});
+    }
+ 
+-   @Inject(method = "method_66510", at = @At("HEAD"), cancellable = true)
+-   private void momenton$loopbackAttributes(MemoryStack stack, boolean hrtf, CallbackInfoReturnable<IntBuffer> info) {
+-      if (LoopbackRenderer.isActive()) {
+-         info.setReturnValue(LoopbackRenderer.attributes(stack, hrtf));
++   @WrapOperation(method = "method_19661", at = @At(value = "INVOKE",
++         target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J"))
++   private long reflash$createAudioContext(long device, IntBuffer attributes, Operation<Long> original,
++         @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) boolean hrtf) {
++      if (!LoopbackRenderer.isActive()) return original.call(device, attributes);
++      try (MemoryStack stack = MemoryStack.stackPush()) {
++         return original.call(device, LoopbackRenderer.attributes(stack, hrtf));
+       }
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/export/NativeImageAccessor.java b/src/main/java/com/relapzz/momenton/mixin/client/export/NativeImageAccessor.java
+new file mode 100644
+index 0000000..d42de5b
+--- /dev/null
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/NativeImageAccessor.java
+@@ -0,0 +1,11 @@
++package com.relapzz.momenton.mixin.client.export;
++
++import net.minecraft.class_1011;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(class_1011.class)
++public interface NativeImageAccessor {
++   @Accessor("field_4988")
++   long reflash$pixels();
++}
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/playback/ScreenCursorMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/playback/ScreenCursorMixin.java
+index 73c2b85..353c1cf 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/playback/ScreenCursorMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/playback/ScreenCursorMixin.java
+@@ -20,19 +20,19 @@ public class ScreenCursorMixin {
+ 
+    @ModifyExpressionValue(
+       method = "method_3192(Lnet/minecraft/class_9779;Z)V",
+-      at = @At(value = "INVOKE", target = "Lnet/minecraft/class_312;method_68879(Lnet/minecraft/class_1041;)D")
++      at = @At(value = "INVOKE", target = "Lnet/minecraft/class_312;method_1603()D")
+    )
+    private double momenton$recordedCursorX(double x, @Local(argsOnly = true) class_9779 counter) {
+       FrameTrack.Pose pose = PovDriver.screenCursor(this.field_4015.field_1755, counter.method_60637(true));
+-      return pose == null ? x : pose.mouseX() * this.field_4015.method_22683().method_4486();
++      return pose == null ? x : pose.mouseX() * this.field_4015.method_22683().method_4480();
+    }
+ 
+    @ModifyExpressionValue(
+       method = "method_3192(Lnet/minecraft/class_9779;Z)V",
+-      at = @At(value = "INVOKE", target = "Lnet/minecraft/class_312;method_68883(Lnet/minecraft/class_1041;)D")
++      at = @At(value = "INVOKE", target = "Lnet/minecraft/class_312;method_1604()D")
+    )
+    private double momenton$recordedCursorY(double y, @Local(argsOnly = true) class_9779 counter) {
+       FrameTrack.Pose pose = PovDriver.screenCursor(this.field_4015.field_1755, counter.method_60637(true));
+-      return pose == null ? y : pose.mouseY() * this.field_4015.method_22683().method_4502();
++      return pose == null ? y : pose.mouseY() * this.field_4015.method_22683().method_4507();
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+index 63c1112..13bb158 100644
+--- a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
++++ b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+@@ -70,7 +70,7 @@ public final class OfflineConnection {
+       }
+ 
+       if (this.connection.method_10744() instanceof class_634 handler) {
+-         this.play = class_9095.field_48173.method_68874(class_9129.method_56350(handler.method_29091())).comp_2236();
++         this.play = class_9095.field_48173.method_61107(class_9129.method_56350(handler.method_29091())).comp_2236();
+       } else {
+          throw new IOException("The setup track ended without reaching the play phase");
+       }
+diff --git a/src/main/java/com/relapzz/momenton/record/Recorder.java b/src/main/java/com/relapzz/momenton/record/Recorder.java
+index c15bd4b..cf02508 100644
+--- a/src/main/java/com/relapzz/momenton/record/Recorder.java
++++ b/src/main/java/com/relapzz/momenton/record/Recorder.java
+@@ -99,7 +99,7 @@ public final class Recorder {
+       this.client = client;
+       this.staging = staging;
+       this.output = output;
+-      this.codec = class_9095.field_48173.method_68874(class_9129.method_56350(handler.method_29091())).comp_2236();
++      this.codec = class_9095.field_48173.method_61107(class_9129.method_56350(handler.method_29091())).comp_2236();
+       this.localPlayer = new LocalPlayerWriter(handler.method_29091());
+       this.worldName = worldName(client);
+       this.player = new ReplayMetadata.PlayerEntry(handler.method_2879().getId().toString(), handler.method_2879().getName());
+diff --git a/src/main/java/com/relapzz/momenton/record/ScreenTracker.java b/src/main/java/com/relapzz/momenton/record/ScreenTracker.java
+index f353376..0af59cc 100644
+--- a/src/main/java/com/relapzz/momenton/record/ScreenTracker.java
++++ b/src/main/java/com/relapzz/momenton/record/ScreenTracker.java
+@@ -1,9 +1,9 @@
+ package com.relapzz.momenton.record;
+ 
+-import java.util.ArrayList;
+ import java.util.List;
+ import net.minecraft.class_1703;
+ import net.minecraft.class_1799;
++import net.minecraft.class_2371;
+ import net.minecraft.class_2649;
+ import net.minecraft.class_310;
+ import net.minecraft.class_746;
+@@ -23,14 +23,15 @@ public final class ScreenTracker {
+          class_1703 handler = player.field_7512;
+          if (!(handler instanceof class_483) && !unchanged(handler)) {
+             syncId = handler.field_7763;
+-            stacks = new ArrayList<>(handler.field_7761.size());
++            var copiedStacks = class_2371.<class_1799>method_37434(handler.field_7761.size());
+ 
+             for (int slot = 0; slot < handler.field_7761.size(); slot++) {
+-               stacks.add(handler.method_7611(slot).method_7677().method_7972());
++               copiedStacks.add(handler.method_7611(slot).method_7677().method_7972());
+             }
+ 
++            stacks = copiedStacks;
+             cursor = handler.method_34255().method_7972();
+-            Recorder.synthesise(new class_2649(syncId, handler.method_37421(), stacks, cursor));
++            Recorder.synthesise(new class_2649(syncId, handler.method_37421(), copiedStacks, cursor));
+          }
+       } else {
+          syncId = -1;
+diff --git a/src/main/java/com/relapzz/momenton/record/UiStateTracker.java b/src/main/java/com/relapzz/momenton/record/UiStateTracker.java
+index 0581b83..2bc5bce 100644
+--- a/src/main/java/com/relapzz/momenton/record/UiStateTracker.java
++++ b/src/main/java/com/relapzz/momenton/record/UiStateTracker.java
+@@ -62,7 +62,7 @@ public final class UiStateTracker {
+ 
+    @Nullable
+    byte[] capture(class_310 client, class_746 player) throws IOException {
+-      int currentSlot = player.method_31548().method_67532();
++      int currentSlot = player.method_31548().field_7545;
+       int currentScreen = screenKind(client);
+       int currentChatScroll = ((ChatHudAccessor)client.field_1705.method_1743()).getScrolledLines();
+       int currentSwing = (player.field_6252 ? 1 : 0) | (player.field_6266 == class_1268.field_5810 ? 2 : 0);
+diff --git a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+index 0fac604..4d3c09a 100644
+--- a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
++++ b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+@@ -25,6 +25,7 @@ import net.minecraft.class_1799;
+ import net.minecraft.class_1923;
+ import net.minecraft.class_2596;
+ import net.minecraft.class_2604;
++import net.minecraft.class_2371;
+ import net.minecraft.class_2649;
+ import net.minecraft.class_2668;
+ import net.minecraft.class_2672;
+@@ -84,7 +85,9 @@ public final class WorldSnapshot {
+       packets.add(class_2708.method_63542(0, class_10182.method_63638(player), Set.of()));
+       class_1923 playerChunk = player.method_31476();
+       packets.add(new class_4282(playerChunk.field_9181, playerChunk.field_9180));
+-      packets.add(new class_2649(0, player.field_7498.method_37421(), List.copyOf(player.field_7498.method_7602()), player.field_7512.method_34255()));
++      var playerStacks = class_2371.<class_1799>method_10211();
++      playerStacks.addAll(player.field_7498.method_7602());
++      packets.add(new class_2649(0, player.field_7498.method_37421(), playerStacks, player.field_7512.method_34255()));
+       addChunks(client, world, player, packets);
+       packets.add(playerList(client.method_1562()));
+       ServerStateSnapshot.capture(client, packets);
+diff --git a/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java b/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
+index d39d662..b686583 100644
+--- a/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
++++ b/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
+@@ -1,10 +1,5 @@
+ package com.relapzz.momenton.ui;
+ 
+-import com.mojang.blaze3d.systems.GpuDevice;
+-import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.blaze3d.textures.FilterMode;
+-import com.mojang.blaze3d.textures.GpuTexture;
+-import com.mojang.blaze3d.textures.TextureFormat;
+ import com.relapzz.momenton.Momenton;
+ import com.relapzz.momenton.export.ExportProgress;
+ import dev.reflash.client.ReFlashExportControls76;
+@@ -14,7 +9,7 @@ import java.nio.ByteOrder;
+ import java.nio.IntBuffer;
+ import net.minecraft.class_1011;
+ import net.minecraft.class_1041;
+-import net.minecraft.class_1044;
++import net.minecraft.class_1043;
+ import net.minecraft.class_1921;
+ import net.minecraft.class_2561;
+ import net.minecraft.class_2960;
+@@ -36,7 +31,7 @@ public final class ExportProgressOverlay implements AutoCloseable {
+    private final int[] windowHeight = new int[1];
+    private volatile boolean preview = true;
+    private boolean captured;
+-   private ExportProgressOverlay.PreviewTexture texture;
++   private class_1043 texture;
+    private class_1011 image;
+    private long reflash$lastPreview84;
+    private boolean reflash$bottomUpSource;
+@@ -51,23 +46,12 @@ public final class ExportProgressOverlay implements AutoCloseable {
+       this.preview = !this.preview;
+    }
+ 
+-   public void capture(GpuTexture frame) {
+-      if (this.preview) {
+-         if (this.texture == null) {
+-            this.texture = new ExportProgressOverlay.PreviewTexture(this.width, this.height);
+-            this.client.method_1531().method_4616(PREVIEW, this.texture);
+-         }
+-
+-         RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(frame, this.texture.method_68004(), 0, 0, 0, 0, 0, this.width, this.height);
+-         this.captured = true;
+-      }
+-   }
+-
+    public void capture(ByteBuffer frame, boolean bgra) {
+       if (this.preview) {
+          if (this.image == null) {
+             this.image = new class_1011(this.width / 3, this.height / 3, false);
+-            this.texture = new ExportProgressOverlay.PreviewTexture(this.image.method_4307(), this.image.method_4323());
++            this.texture = new class_1043(this.image);
++            this.texture.method_4527(true, false);
+             this.client.method_1531().method_4616(PREVIEW, this.texture);
+          }
+ 
+@@ -79,15 +63,15 @@ public final class ExportProgressOverlay implements AutoCloseable {
+             for (int x = 0; x < this.image.method_4307(); x++) {
+                int pixel = pixels.get(row + x * 3);
+                this.image
+-                  .method_4305(
++                  .method_61941(
+                      x,
+                      this.reflash$bottomUpSource ? y : this.image.method_4323() - 1 - y,
+-                     0xFF000000 | (bgra ? pixel & 0xFF00 | pixel >> 16 & 0xFF | (pixel & 0xFF) << 16 : pixel)
++                     0xFF000000 | (bgra ? pixel : pixel & 0xFF00 | pixel >> 16 & 0xFF | (pixel & 0xFF) << 16)
+                   );
+             }
+          }
+ 
+-         RenderSystem.getDevice().createCommandEncoder().writeToTexture(this.texture.method_68004(), this.image);
++         this.texture.method_4524();
+          this.captured = true;
+       }
+    }
+@@ -104,9 +88,6 @@ public final class ExportProgressOverlay implements AutoCloseable {
+          this.client.method_1531().method_4615(PREVIEW);
+       }
+ 
+-      if (this.image != null) {
+-         this.image.close();
+-      }
+    }
+ 
+    private void layout(class_332 context, ExportProgress progress) {
+@@ -161,8 +142,8 @@ public final class ExportProgressOverlay implements AutoCloseable {
+             try {
+                matrices.method_22904(x, y + previewHeight, 0);
+                matrices.method_22905(1, -1, 1);
+-               int sourceWidth = this.texture.method_68004().getWidth(0);
+-               int sourceHeight = this.texture.method_68004().getHeight(0);
++               int sourceWidth = this.image.method_4307();
++               int sourceHeight = this.image.method_4323();
+                context.method_25302(class_1921::method_62277, PREVIEW, 0, 0, 0, 0,
+                      previewWidth, previewHeight, sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+                context.method_51452();
+@@ -207,12 +188,4 @@ public final class ExportProgressOverlay implements AutoCloseable {
+    public void reflash$setBottomUpSource(boolean var1) {
+       this.reflash$bottomUpSource = var1;
+    }
+-
+-   private static final class PreviewTexture extends class_1044 {
+-      PreviewTexture(int width, int height) {
+-         GpuDevice device = RenderSystem.getDevice();
+-         this.field_56974 = device.createTexture(() -> "Momenton export preview", TextureFormat.RGBA8, width, height, 1);
+-         this.field_56974.setTextureFilter(FilterMode.LINEAR, false);
+-      }
+-   }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/ui/ExportScreen.java b/src/main/java/com/relapzz/momenton/ui/ExportScreen.java
+index 1a0d064..90d581d 100644
+--- a/src/main/java/com/relapzz/momenton/ui/ExportScreen.java
++++ b/src/main/java/com/relapzz/momenton/ui/ExportScreen.java
+@@ -1,6 +1,6 @@
+ package com.relapzz.momenton.ui;
+ 
+-import com.mojang.blaze3d.textures.GpuTexture;
++import net.minecraft.class_276;
+ import com.relapzz.momenton.edit.Clip;
+ import com.relapzz.momenton.export.EncoderProbe;
+ import com.relapzz.momenton.export.EncodingPreset;
+@@ -99,9 +99,9 @@ public class ExportScreen extends class_437 {
+       this.widthField = this.field(this.widthField, left, 95, "screen.momenton.export.resolution", "1920");
+       this.heightField = this.field(this.heightField, left + 105, 95, "screen.momenton.export.resolution", "1080");
+       if (VulkanMod.LOADED) {
+-         GpuTexture target = this.field_22787.method_1522().method_30277();
+-         this.widthField.method_1852(String.valueOf(target.getWidth(0) & -2));
+-         this.heightField.method_1852(String.valueOf(target.getHeight(0) & -2));
++         class_276 target = this.field_22787.method_1522();
++         this.widthField.method_1852(String.valueOf(target.field_1482 & -2));
++         this.heightField.method_1852(String.valueOf(target.field_1481 & -2));
+          this.widthField.method_1888(false);
+          this.heightField.method_1888(false);
+          this.labels.add(class_2561.method_48321("screen.momenton.export.resolution.window", "Window size (VulkanMod)"));
+diff --git a/src/main/resources/momenton.mixins.json b/src/main/resources/momenton.mixins.json
+index c436abe..9a0c517 100644
+--- a/src/main/resources/momenton.mixins.json
++++ b/src/main/resources/momenton.mixins.json
+@@ -41,6 +41,7 @@
+ 		"client.export.ExportGameRendererMixin",
+ 		"client.export.ExportKeyboardMixin",
+ 		"client.export.ExportWindowMixin",
++		"client.export.NativeImageAccessor",
+ 		"client.hud.InGameHudMixin",
+ 		"client.playback.CameraMixin",
+ 		"client.playback.ClientPlayerEntityMixin",
