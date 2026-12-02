@@ -54,6 +54,19 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 - [Download the 26.3 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.3/ReFlash-v0.19.109-Minecraft-26.3.jar)
 - [Release notes, source and verification](releases/26.3/v0.19.109/)
 
+## Vulkan verification
+
+All six published v0.19.109 JARs passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests.
+
+| Minecraft | Renderer | Replay test |
+| --- | --- | --- |
+| 1.21.9 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636089) |
+| 1.21.10 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636103) |
+| 1.21.11 | VulkanMod 0.6.8+1.21.11 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636110) |
+| 26.1.2 | VulkanMod 0.6.8+26.1.2 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636426) |
+| 26.2 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233635812) |
+| 26.3 | Built-in Vulkan | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636149) |
+
 ## Recording and exporting
 
 Open ReFlash Studio from the in-game menu. Use **World Replay** to keep a replay file for playback and export, or **Window MP4** for a direct screen recording. ReFlash Studio manages recordings and export settings.

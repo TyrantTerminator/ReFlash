@@ -15,6 +15,8 @@
 - **Audio** uses recorded timing to align the microphone and desktop tracks during replay export. Optional **Voice Enhancement (Beta)** offers a five-second Before/After audition, three strengths, and processing that lifts quiet speech and softens harsh S sounds. It is off by default.
 - **Replay compatibility** retains the existing archive format. Re-exporting an existing recording can apply the new inventory transition handling where the recording contains the necessary data.
 
+The published JAR also passed World Replay recording, playback, and 1440p30 MP4 export on Linux with VulkanMod 0.6.8+1.21.11 and Mesa lavapipe software Vulkan. FFmpeg decoded all 75 exported frames. [Vulkan test](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636110)
+
 ## Source-built release
 
 | Field | Value |

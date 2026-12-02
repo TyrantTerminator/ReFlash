@@ -20,6 +20,8 @@ The test used Fabric Loader 0.19.5 and [Fabric API 0.138.4+1.21.10](https://modr
 
 The published JAR launched on Linux with OpenGL, recorded and reopened a World Replay, and restored and cleared the recorded inventory during forward and backward seeks. It exported a 75-frame, 2560 × 1440 MP4 at 30 FPS using the scaled-output path. FFmpeg decoded all frames and confirmed they changed. The source ZIP rebuilt the same JAR byte for byte. [GitHub Actions test](https://github.com/TyrantTerminator/ReFlash/actions/runs/46811628116)
 
-Windows microphone and system audio capture, direct Window MP4, VulkanMod, and cross-version replay imports remain unverified for this port.
+Windows microphone and system audio capture, direct Window MP4, and cross-version replay imports remain unverified for this port.
+
+The published JAR also passed World Replay recording, playback, and 1440p30 MP4 export on Linux with VulkanMod 0.6.6 and Mesa lavapipe software Vulkan. FFmpeg decoded all 75 exported frames. [Vulkan test](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636103)
 
 Extract the matching source ZIP and run `gradle build` with JDK 25 and Gradle 9.7.0. The ZIP includes the license and third-party notices.

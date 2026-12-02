@@ -23,4 +23,6 @@ Install [Fabric API for 26.1.2](https://modrinth.com/mod/fabric-api/versions?g=2
 
 The packaged JAR launched in a Linux Minecraft 26.1.2 client, recorded and reopened a World Replay, and exported a 2560 × 1440 MP4 at 30 FPS. FFmpeg decoded all video frames. The published source ZIP rebuilt the JAR byte for byte. Windows microphone and system audio, Window MP4, VulkanMod, third-party HUD capture, and using 1.21.11 replays on 26.1.2 were outside this test. [GitHub Actions build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46704576132)
 
+The published JAR also passed World Replay recording, playback, and 1440p30 MP4 export on Linux with VulkanMod 0.6.8+26.1.2 and Mesa lavapipe software Vulkan. FFmpeg decoded all 60 exported frames. [Vulkan test](https://github.com/TyrantTerminator/ReFlash/actions/runs/46814796726/job/143233636426)
+
 Extract the source ZIP and run `gradle build` with JDK 25 and Gradle 9.7.0. The build writes `build/libs/reflash-0.19.109+26.1.2.jar`. The project is GPL-3.0-only and contains a modified Momenton engine. See the source ZIP for the license and third-party notices.
