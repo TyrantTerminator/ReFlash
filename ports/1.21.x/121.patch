@@ -1,0 +1,457 @@
+diff --git a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
+index ab5042a..ab1a981 100644
+--- a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
++++ b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
+@@ -55,7 +55,7 @@ public final class PackagedReplayTest implements ClientModInitializer {
+                 client.field_1690.method_42503().method_41748(4);
+                 client.field_1690.method_42510().method_41748(5);
+                 phase = Phase.CREATE;
+-                class_525.method_64248(client, new class_442());
++                class_525.method_31130(client, new class_442());
+             }
+             case CREATE -> {
+                 if (!(client.field_1755 instanceof class_525 create)) return;
+diff --git a/src/main/java/com/relapzz/momenton/audio/MicPlayback.java b/src/main/java/com/relapzz/momenton/audio/MicPlayback.java
+index 147df19..9c00a23 100644
+--- a/src/main/java/com/relapzz/momenton/audio/MicPlayback.java
++++ b/src/main/java/com/relapzz/momenton/audio/MicPlayback.java
+@@ -58,7 +58,7 @@ public final class MicPlayback {
+       }
+ 
+       if (player != null) {
+-         player.update(ReplaySession.currentTick(), ReplaySession.isPaused(), client.method_61966().method_60637(false));
++         player.update(ReplaySession.currentTick(), ReplaySession.isPaused(), client.method_60646().method_60637(false));
+       }
+    }
+ 
+diff --git a/src/main/java/com/relapzz/momenton/export/ExportSession.java b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+index 5b5190a..7ad14f2 100644
+--- a/src/main/java/com/relapzz/momenton/export/ExportSession.java
++++ b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+@@ -25,7 +25,6 @@ import java.util.List;
+ import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.Future;
+ import net.minecraft.class_1041;
+-import net.minecraft.class_1921;
+ import net.minecraft.class_2561;
+ import net.minecraft.class_2960;
+ import net.minecraft.class_310;
+@@ -250,7 +249,7 @@ public final class ExportSession {
+       context.method_51448().method_22903();
+       context.method_51448().method_22904(x, y, 0);
+       context.method_51448().method_22905(scale, scale, 1);
+-      context.method_25290(class_1921::method_62277, CURSOR, 0, 0, 0.0F, 0.0F, 16, 16, 16, 16);
++      context.method_25290(CURSOR, 0, 0, 0.0F, 0.0F, 16, 16, 16, 16);
+       context.method_51448().method_22909();
+    }
+ 
+@@ -391,7 +390,7 @@ public final class ExportSession {
+          return ((ClientWorldAccessor)this.client.field_1687).getChunkUpdaters().isEmpty() && VulkanMod.terrainBuilt();
+       } else {
+          class_761 renderer = this.client.field_1769;
+-         ChunkRenderingDataPreparerAccessor graph = (ChunkRenderingDataPreparerAccessor)renderer.method_62221();
++         ChunkRenderingDataPreparerAccessor graph = (ChunkRenderingDataPreparerAccessor)((com.relapzz.momenton.mixin.client.export.WorldRendererAccessor) renderer).reflash$chunkPreparer();
+          Future<?> update = graph.getTerrainUpdateFuture();
+          class_8901 buffers = this.client.method_22940().method_54640();
+          return ((ClientWorldAccessor)this.client.field_1687).getChunkUpdaters().isEmpty()
+@@ -467,7 +466,7 @@ public final class ExportSession {
+       if (!this.openedReplay) {
+          then.run();
+       } else {
+-         this.client.method_63588(() -> {
++         ((com.relapzz.momenton.mixin.client.export.ClientTaskQueueAccessor) this.client).reflash$tasks().add(() -> {
+             ReplaySession.stop();
+             then.run();
+          });
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/GameRendererInvoker.java b/src/main/java/com/relapzz/momenton/mixin/client/GameRendererInvoker.java
+index f11d244..686c9bc 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/GameRendererInvoker.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/GameRendererInvoker.java
+@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
+ @Mixin(class_757.class)
+ public interface GameRendererInvoker {
+    @Invoker("method_3196")
+-   float callGetFov(class_4184 var1, float var2, boolean var3);
++   double callGetFov(class_4184 var1, float var2, boolean var3);
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/ServerStateCooldownEntryAccessor.java b/src/main/java/com/relapzz/momenton/mixin/client/ServerStateCooldownEntryAccessor.java
+index 0589e97..2045fab 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/ServerStateCooldownEntryAccessor.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/ServerStateCooldownEntryAccessor.java
+@@ -5,6 +5,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
+ 
+ @Mixin(targets = "net/minecraft/class_1796$class_1797")
+ public interface ServerStateCooldownEntryAccessor {
+-   @Accessor("comp_3084")
++   @Accessor("field_8027")
+    int momenton$getEndTick();
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/ServerStateItemCooldownManagerAccessor.java b/src/main/java/com/relapzz/momenton/mixin/client/ServerStateItemCooldownManagerAccessor.java
+index 00cbadd..b69fcbe 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/ServerStateItemCooldownManagerAccessor.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/ServerStateItemCooldownManagerAccessor.java
+@@ -2,14 +2,14 @@ package com.relapzz.momenton.mixin.client;
+ 
+ import java.util.Map;
+ import net.minecraft.class_1796;
+-import net.minecraft.class_2960;
++import net.minecraft.class_1792;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.gen.Accessor;
+ 
+ @Mixin(class_1796.class)
+ public interface ServerStateItemCooldownManagerAccessor {
+    @Accessor("field_8024")
+-   Map<class_2960, ?> momenton$getEntries();
++   Map<class_1792, ?> momenton$getEntries();
+ 
+    @Accessor("field_8025")
+    int momenton$getTick();
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/export/ClientTaskQueueAccessor.java b/src/main/java/com/relapzz/momenton/mixin/client/export/ClientTaskQueueAccessor.java
+new file mode 100644
+index 0000000..91760c9
+--- /dev/null
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/ClientTaskQueueAccessor.java
+@@ -0,0 +1,12 @@
++package com.relapzz.momenton.mixin.client.export;
++
++import java.util.Queue;
++import net.minecraft.class_1255;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(class_1255.class)
++public interface ClientTaskQueueAccessor {
++   @Accessor("field_5750")
++   Queue<Runnable> reflash$tasks();
++}
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/export/ExportClientMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/export/ExportClientMixin.java
+index e5829ce..6446420 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/export/ExportClientMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/ExportClientMixin.java
+@@ -55,12 +55,13 @@ public class ExportClientMixin {
+       }
+    }
+ 
+-   @ModifyExpressionValue(method = "method_1523", at = @At(value = "INVOKE", target = "Lnet/minecraft/class_9919;method_61937()I"))
+-   private int momenton$unlimitedWhileExporting(int fps) {
+-      return ExportSession.isExporting() ? Integer.MAX_VALUE : fps;
++   @com.llamalad7.mixinextras.injector.v2.WrapWithCondition(method = "method_1523",
++         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;limitDisplayFPS(I)V"))
++   private boolean reflash$allowFrameLimit(int fps) {
++      return !ExportSession.isExporting();
+    }
+ 
+-   @ModifyReturnValue(method = "method_61966", at = @At("RETURN"))
++   @ModifyReturnValue(method = "method_60646", at = @At("RETURN"))
+    private class_9779 momenton$exportCounterGetter(class_9779 counter) {
+       return ExportSession.counter(counter);
+    }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/export/WorldRendererAccessor.java b/src/main/java/com/relapzz/momenton/mixin/client/export/WorldRendererAccessor.java
+new file mode 100644
+index 0000000..c597f54
+--- /dev/null
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/WorldRendererAccessor.java
+@@ -0,0 +1,12 @@
++package com.relapzz.momenton.mixin.client.export;
++
++import net.minecraft.class_761;
++import net.minecraft.class_8679;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++
++@Mixin(class_761.class)
++public interface WorldRendererAccessor {
++   @Accessor("field_45615")
++   class_8679 reflash$chunkPreparer();
++}
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/playback/FovMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/playback/FovMixin.java
+index 9a5f66b..9c3b2ea 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/playback/FovMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/playback/FovMixin.java
+@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
+ @Mixin(value = class_757.class, priority = 1500)
+ public class FovMixin {
+    @ModifyReturnValue(method = "method_3196", at = @At("RETURN"))
+-   private float momenton$recordedFov(float fov, @Local(argsOnly = true) float tickProgress, @Local(argsOnly = true) boolean changingFov) {
+-      return changingFov ? PovDriver.fov(tickProgress, fov) : fov;
++   private double momenton$recordedFov(double fov, @Local(argsOnly = true) float tickProgress, @Local(argsOnly = true) boolean changingFov) {
++      return changingFov ? PovDriver.fov(tickProgress, (float) fov) : fov;
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/playback/MouseMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/playback/MouseMixin.java
+index 4505725..384a399 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/playback/MouseMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/playback/MouseMixin.java
+@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+ @Mixin(class_312.class)
+ public class MouseMixin {
+-   @WrapOperation(method = "method_55793", at = @At(value = "INVOKE",
++   @WrapOperation(method = "method_55795", at = @At(value = "INVOKE",
+          target = "Lnet/minecraft/class_437;method_25403(DDIDD)Z"))
+    private boolean reflash$allowScreenDrag(class_437 screen, double x, double y, int button, double dx, double dy, Operation<Boolean> original) {
+       return (!ReplaySession.isPlaying() || !ReplayScreenInput.isReplayScreen(screen))
+diff --git a/src/main/java/com/relapzz/momenton/playback/LocalPlayerDriver.java b/src/main/java/com/relapzz/momenton/playback/LocalPlayerDriver.java
+index 0440fee..54a427f 100644
+--- a/src/main/java/com/relapzz/momenton/playback/LocalPlayerDriver.java
++++ b/src/main/java/com/relapzz/momenton/playback/LocalPlayerDriver.java
+@@ -6,7 +6,6 @@ import com.relapzz.momenton.format.LocalPlayerCodec;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+ import java.io.IOException;
+-import net.minecraft.class_10185;
+ import net.minecraft.class_1268;
+ import net.minecraft.class_1297;
+ import net.minecraft.class_243;
+@@ -16,7 +15,6 @@ import net.minecraft.class_744;
+ import net.minecraft.class_746;
+ 
+ public final class LocalPlayerDriver {
+-   private static final class_10185 SNEAKING = new class_10185(false, false, false, false, false, true, false);
+    private static final class_744 INPUT = new class_744();
+    private static final Int2ObjectMap<LocalPlayerDriver.Pose> VEHICLES = new Int2ObjectOpenHashMap<>();
+    private static LocalPlayerCodec.State state;
+@@ -170,7 +168,7 @@ public final class LocalPlayerDriver {
+    public static void drive(class_746 player) {
+       int flags = PovDriver.flags();
+       if (flags >= 0) {
+-         INPUT.field_54155 = (flags & 64) != 0 ? SNEAKING : class_10185.field_54098;
++         INPUT.field_3903 = (flags & 64) != 0;
+          player.field_3913 = INPUT;
+          applyState(player);
+          if (pending && !player.method_5765()) {
+diff --git a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+index 13bb158..1284b76 100644
+--- a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
++++ b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+@@ -191,6 +191,7 @@ public final class OfflineConnection {
+          null,
+          Map.of(),
+          null,
++         false,
+          Map.of(),
+          class_9782.field_51977
+       );
+diff --git a/src/main/java/com/relapzz/momenton/playback/UiStateDriver.java b/src/main/java/com/relapzz/momenton/playback/UiStateDriver.java
+index 68472cf..7c1fb0b 100644
+--- a/src/main/java/com/relapzz/momenton/playback/UiStateDriver.java
++++ b/src/main/java/com/relapzz/momenton/playback/UiStateDriver.java
+@@ -129,7 +129,7 @@ public final class UiStateDriver {
+    private static void apply(class_310 client, class_746 player, UiStateCodec.State state) {
+       takeScreen(state);
+       if (state.has(1)) {
+-         player.method_31548().method_61496(state.selectedSlot());
++         player.method_31548().field_7545 = state.selectedSlot();
+       }
+ 
+       if (state.has(4)) {
+diff --git a/src/main/java/com/relapzz/momenton/record/Recorder.java b/src/main/java/com/relapzz/momenton/record/Recorder.java
+index 8a03a0c..cdc27dc 100644
+--- a/src/main/java/com/relapzz/momenton/record/Recorder.java
++++ b/src/main/java/com/relapzz/momenton/record/Recorder.java
+@@ -188,7 +188,7 @@ public final class Recorder {
+                ReFlashTimeline69.begin();
+                recorder = new Recorder(client, handler, root.resolve("." + name + ".staging"), root.resolve(name + ".reflash"));
+                recorder.begin(join);
+-               double nextFrameTick = 1.0F + client.method_61966().method_60637(false);
++               double nextFrameTick = 1.0F + client.method_60646().method_60637(false);
+                Path micFile = recorder.staging.resolve("audio/mic.wav");
+                Files.createDirectories(micFile.getParent());
+                recorder.mic = MicRecorder.start(micFile, nextFrameTick);
+@@ -307,8 +307,7 @@ public final class Recorder {
+             world.method_27982(),
+             spawn.comp_1559(),
+             spawn.comp_1560(),
+-            spawn.comp_1561(),
+-            world.method_8615()
++            spawn.comp_1561()
+          ),
+          join.comp_2200()
+       );
+@@ -434,7 +433,7 @@ public final class Recorder {
+                   pos.field_1350,
+                   camera.method_19330(),
+                   camera.method_19329(),
+-                  ((GameRendererInvoker)client.field_1773).callGetFov(camera, tickProgress, true),
++                  (float) ((GameRendererInvoker)client.field_1773).callGetFov(camera, tickProgress, true),
+                   (float)(client.field_1729.method_1603() / window.method_4480()),
+                   (float)(client.field_1729.method_1604() / window.method_4507()),
+                   frameFlags(client, camera)
+diff --git a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+index 2d61cfa..1dc97d8 100644
+--- a/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
++++ b/src/main/java/com/relapzz/momenton/record/WorldSnapshot.java
+@@ -14,7 +14,6 @@ import java.util.Comparator;
+ import java.util.EnumSet;
+ import java.util.List;
+ import java.util.Set;
+-import net.minecraft.class_10182;
+ import net.minecraft.class_1293;
+ import net.minecraft.class_1297;
+ import net.minecraft.class_1304;
+@@ -82,7 +81,8 @@ public final class WorldSnapshot {
+       List<class_2596<?>> packets = new ArrayList<>();
+       packets.add(new class_2668(class_2668.field_46637, 0.0F));
+       packets.add(new class_2761(world.method_8510(), world.method_8532(), true));
+-      packets.add(class_2708.method_63542(0, class_10182.method_63638(player), Set.of()));
++      packets.add(new class_2708(player.method_23317(), player.method_23318(), player.method_23321(),
++            player.method_36454(), player.method_36455(), Set.of(), 0));
+       class_1923 playerChunk = player.method_31476();
+       packets.add(new class_4282(playerChunk.field_9181, playerChunk.field_9180));
+       var playerStacks = class_2371.<class_1799>method_10211();
+@@ -103,8 +103,7 @@ public final class WorldSnapshot {
+             class_5893.field_29137,
+             class_5893.field_40700,
+             class_5893.field_29138,
+-            class_5893.field_29139,
+-            class_5893.field_52324
++            class_5893.field_29139
+          ),
+          List.of()
+       );
+@@ -120,7 +119,6 @@ public final class WorldSnapshot {
+                      entry.method_2959(),
+                      entry.method_2958(),
+                      entry.method_2971(),
+-                     entry.method_62154(),
+                      null
+                   )
+                )
+diff --git a/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java b/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
+index b686583..5bb5f15 100644
+--- a/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
++++ b/src/main/java/com/relapzz/momenton/ui/ExportProgressOverlay.java
+@@ -10,7 +10,6 @@ import java.nio.IntBuffer;
+ import net.minecraft.class_1011;
+ import net.minecraft.class_1041;
+ import net.minecraft.class_1043;
+-import net.minecraft.class_1921;
+ import net.minecraft.class_2561;
+ import net.minecraft.class_2960;
+ import net.minecraft.class_310;
+@@ -63,10 +62,10 @@ public final class ExportProgressOverlay implements AutoCloseable {
+             for (int x = 0; x < this.image.method_4307(); x++) {
+                int pixel = pixels.get(row + x * 3);
+                this.image
+-                  .method_61941(
++                  .method_4305(
+                      x,
+                      this.reflash$bottomUpSource ? y : this.image.method_4323() - 1 - y,
+-                     0xFF000000 | (bgra ? pixel : pixel & 0xFF00 | pixel >> 16 & 0xFF | (pixel & 0xFF) << 16)
++                     0xFF000000 | (bgra ? pixel & 0xFF00 | pixel >> 16 & 0xFF | (pixel & 0xFF) << 16 : pixel)
+                   );
+             }
+          }
+@@ -141,11 +140,10 @@ public final class ExportProgressOverlay implements AutoCloseable {
+             matrices.method_22903();
+             try {
+                matrices.method_22904(x, y + previewHeight, 0);
+-               matrices.method_22905(1, -1, 1);
+                int sourceWidth = this.image.method_4307();
+                int sourceHeight = this.image.method_4323();
+-               context.method_25302(class_1921::method_62277, PREVIEW, 0, 0, 0, 0,
+-                     previewWidth, previewHeight, sourceWidth, sourceHeight, sourceWidth, sourceHeight);
++               matrices.method_22905((float) previewWidth / sourceWidth, -(float) previewHeight / sourceHeight, 1);
++               context.method_25290(PREVIEW, 0, 0, 0, 0, sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+                context.method_51452();
+             } finally {
+                matrices.method_22909();
+diff --git a/src/main/java/dev/reflash/client/ReFlashStudio85.java b/src/main/java/dev/reflash/client/ReFlashStudio85.java
+index 0f72833..81591a5 100644
+--- a/src/main/java/dev/reflash/client/ReFlashStudio85.java
++++ b/src/main/java/dev/reflash/client/ReFlashStudio85.java
+@@ -7,7 +7,6 @@ import java.time.ZoneId;
+ import java.time.format.DateTimeFormatter;
+ import java.util.List;
+ import java.util.Locale;
+-import net.minecraft.class_1921;
+ import net.minecraft.class_2960;
+ import net.minecraft.class_327;
+ import net.minecraft.class_332;
+@@ -154,7 +153,7 @@ public final class ReFlashStudio85 {
+          if (var10 > 0) {
+             int var11 = var4 + var6 - var10 - 12;
+             int var12 = var7.top() + 8;
+-            var0.method_25290(class_1921::method_62277, LANDSCAPE, var11, var12, 0.0F, 0.0F, var10, var10 / 2, var10, var10 / 2);
++            var0.method_25290(LANDSCAPE, var11, var12, 0.0F, 0.0F, var10, var10 / 2, var10, var10 / 2);
+             StudioTheme.border(var0, var11, var12, var10, var10 / 2, -10923405);
+          }
+ 
+diff --git a/src/main/java/dev/reflash/client/RecordedArmor98.java b/src/main/java/dev/reflash/client/RecordedArmor98.java
+index d28bad4..4064d49 100644
+--- a/src/main/java/dev/reflash/client/RecordedArmor98.java
++++ b/src/main/java/dev/reflash/client/RecordedArmor98.java
+@@ -6,7 +6,7 @@ import net.minecraft.class_1799;
+ import net.minecraft.class_2596;
+ import net.minecraft.class_310;
+ import net.minecraft.class_746;
+-import net.minecraft.class_9835;
++import net.minecraft.class_2653;
+ 
+ public final class RecordedArmor98 {
+    private static final int[] SLOTS = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39, 40};
+@@ -24,7 +24,7 @@ public final class RecordedArmor98 {
+             class_1799 var6 = var2.method_31548().method_5438(var5);
+             if (var3 || !class_1799.method_7973(this.last[var4], var6)) {
+                class_1799 var7 = var6.method_7972();
+-               Recorder.synthesise(new class_9835(var5, var7));
++               Recorder.synthesise(new class_2653(-2, 0, var5, var7));
+                this.last[var4] = var7;
+             }
+          }
+@@ -35,7 +35,7 @@ public final class RecordedArmor98 {
+       class_746 var2 = var1.field_1724;
+       if (var2 != null) {
+          for (int var6 : SLOTS) {
+-            var0.add(new class_9835(var6, var2.method_31548().method_5438(var6).method_7972()));
++            var0.add(new class_2653(-2, 0, var6, var2.method_31548().method_5438(var6).method_7972()));
+          }
+       }
+ 
+diff --git a/src/main/java/dev/reflash/client/StudioTheme.java b/src/main/java/dev/reflash/client/StudioTheme.java
+index 9f67c53..d9770f4 100644
+--- a/src/main/java/dev/reflash/client/StudioTheme.java
++++ b/src/main/java/dev/reflash/client/StudioTheme.java
+@@ -1,6 +1,5 @@
+ package dev.reflash.client;
+ 
+-import net.minecraft.class_1921;
+ import net.minecraft.class_2960;
+ import net.minecraft.class_327;
+ import net.minecraft.class_332;
+@@ -227,17 +226,17 @@ public final class StudioTheme {
+    public static void logo(class_332 g, int x, int y, int size) {
+       if (size > 0) {
+          if (size == 37) {
+-            g.method_25290(class_1921::method_62277, LOGO_37, x, y, 0.0F, 0.0F, 37, 37, 37, 37);
++            g.method_25290(LOGO_37, x, y, 0.0F, 0.0F, 37, 37, 37, 37);
+          } else if (size == 35) {
+-            g.method_25290(class_1921::method_62277, LOGO_35, x, y, 0.0F, 0.0F, 35, 35, 35, 35);
++            g.method_25290(LOGO_35, x, y, 0.0F, 0.0F, 35, 35, 35, 35);
+          } else {
+-            g.method_25290(class_1921::method_62277, LOGO_24, x, y, 0.0F, 0.0F, 24, 24, 24, 24);
++            g.method_25290(LOGO_24, x, y, 0.0F, 0.0F, 24, 24, 24, 24);
+          }
+       }
+    }
+ 
+    public static void tinyLogo(class_332 g, int x, int y) {
+-      g.method_25290(class_1921::method_62277, MINI_LOGO, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
++      g.method_25290(MINI_LOGO, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
+    }
+ 
+    public static void sceneArt(class_332 g, int x, int y, int w, int h, boolean showCaption) {
+diff --git a/src/main/resources/momenton.mixins.json b/src/main/resources/momenton.mixins.json
+index 9a0c517..4288ca0 100644
+--- a/src/main/resources/momenton.mixins.json
++++ b/src/main/resources/momenton.mixins.json
+@@ -42,6 +42,8 @@
+ 		"client.export.ExportKeyboardMixin",
+ 		"client.export.ExportWindowMixin",
+ 		"client.export.NativeImageAccessor",
++		"client.export.WorldRendererAccessor",
++		"client.export.ClientTaskQueueAccessor",
+ 		"client.hud.InGameHudMixin",
+ 		"client.playback.CameraMixin",
+ 		"client.playback.ClientPlayerEntityMixin",

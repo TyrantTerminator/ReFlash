@@ -20,6 +20,14 @@ jobs:
             fabric-api: '0.106.1+1.21.2'
             renderer-url: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/mr9uxFGT/VulkanMod_1.21.3-0.5.3.jar'
             renderer-sha: 'ac3aabe0dc125447cf8a674eb005b4bc36865b9800aebd26243451b815ee9f8d300f30de38080d2146e899b7309ee66027d0b60988dc79f14ed9a69e426608c3'
+          - minecraft: '1.21.1'
+            fabric-api: '0.116.18+1.21.1'
+            renderer-url: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/2eqroDKD/VulkanMod-0.6.7%2B1.21.1.jar'
+            renderer-sha: '2de36869bbc765637e874300af691cfa5208983e79485dcbfc3c5f8d2490d502065082a97dd7933334ed4d0e37f18234d0c9c5bf27b1217a3e2c032c52154ff0'
+          - minecraft: '1.21'
+            fabric-api: '0.102.0+1.21'
+            renderer-url: 'https://cdn.modrinth.com/data/JYQhtZtO/versions/2eqroDKD/VulkanMod-0.6.7%2B1.21.1.jar'
+            renderer-sha: '2de36869bbc765637e874300af691cfa5208983e79485dcbfc3c5f8d2490d502065082a97dd7933334ed4d0e37f18234d0c9c5bf27b1217a3e2c032c52154ff0'
     env:
       GAME: ${{ matrix.minecraft }}
       API: ${{ matrix.fabric-api }}
