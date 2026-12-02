@@ -14,7 +14,7 @@ metadata.write_text(json.dumps(mod, indent=2) + "\n", encoding="utf-8")
 input_constants = "com.mojang.blaze3d.platform.InputConstants"
 legacy_keys = {
     74: "J", 76: "L", 80: "P", 91: "LBRACKET", 93: "RBRACKET",
-    262: "RIGHT", 263: "LEFT", 293: "F4", 295: "F6", 296: "F7",
+    262: "RIGHT", 263: "LEFT", 293: "F4", 268: "HOME", 269: "END", 295: "F6", 296: "F7",
     297: "F8", 298: "F9", 299: "F10", 301: "F12",
     340: "LSHIFT", 341: "LCONTROL", 344: "RSHIFT", 345: "RCONTROL",
 }
@@ -29,9 +29,9 @@ for file in (project / "src/main/java").rglob("*.java"):
     source = file.read_text(encoding="utf-8")
     if file.stem in {"ReFlashAboutUI42", "ReFlashAboutUI60", "DiagnosticsReport"}:
         source = source.replace("26.2", "26.3")
-    if file.stem in {"ReFlashClient", "ReFlashMicMeter", "MomentonKeybinds", "ReFlashHotkeys"}:
+    if file.stem in {"ReFlashClient", "ReFlashMicMeter", "MomentonKeybinds", "ReFlashHotkeys", "ReFlashInstantReplay"}:
         source = source.replace("KEYSYM", "KEYBOARD")
-        source = re.sub(r"(Type\.KEYBOARD, |var3.get\(null\), )(\d+)",
+        source = re.sub(r"(Type\.KEYBOARD, |var3.get\(null\), |var5, )(\d+)",
                         lambda m: m[1] + key(m[2]), source)
     if file.stem == "MomentonKeybinds":
         source = re.sub(r'(register\("[a-z_]+", )(\d+)', lambda m: m[1] + key(m[2]), source)
