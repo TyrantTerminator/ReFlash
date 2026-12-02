@@ -14,17 +14,16 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      BUILD_RUN: '46913236050'
-      BUILD_SHA: 63716f80ab44254c972cc599e10b6dcaca36d2b5
+      BUILD_RUN: '46913781572'
+      BUILD_SHA: 5edbaa0bb0ce181c300f57eb1e96d6f9ce1f06a4
       TAG: v0.19.109-mc1.21.2
       BUNDLE: ReFlash-v0.19.109-Minecraft-1.21.2
     steps:
       - name: Download the artifacts from the verified port
         run: |
-          gh run watch "$BUILD_RUN" --interval 10 || true
           actual=$(gh run view "$BUILD_RUN" --json headSha --jq '.headSha')
           test "$actual" = "$BUILD_SHA"
-          test "$(gh api "repos/$GH_REPO/actions/jobs/143574108797" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GH_REPO/actions/jobs/143576044835" --jq '.conclusion')" = success
           gh run download "$BUILD_RUN" --name "$BUNDLE-verified" --dir bundle
           cd bundle
           sha256sum --check "$BUNDLE.jar.sha256"
@@ -43,7 +42,7 @@ jobs:
           
           The packaged Linux OpenGL client recorded and reopened a World Replay, verified recorded inventory during seeks in both directions, and exported a 1440p30 MP4 that FFmpeg decoded. The source ZIP rebuilt the JAR byte for byte. Windows audio capture, direct Window MP4 capture, and cross-version replay imports remain unverified. The same packaged JAR also passed World Replay recording, inventory seeks, and 1440p30 export with VulkanMod 0.5.3 on Mesa software Vulkan.
           
-          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46913236050)
+          [Build and test run](https://github.com/TyrantTerminator/ReFlash/actions/runs/46913781572)
           RELEASE_NOTES
           gh release create "$TAG" "bundle/$BUNDLE.jar" "bundle/$BUNDLE-source.zip" "bundle/$BUNDLE.jar.sha256" \
             --target "$BUILD_SHA" --prerelease --latest=false \
