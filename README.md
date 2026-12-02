@@ -75,12 +75,20 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 - [Download the 1.21.6 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.6/ReFlash-v0.19.109-Minecraft-1.21.6.jar)
 - [Release notes, source and verification](releases/1.21.6/v0.19.109/)
 
+## Minecraft 1.21.5
+
+**ReFlash v0.19.109** is available as a Fabric beta for Minecraft 1.21.5. It requires Java 21, Fabric Loader 0.19.3 or newer, and Fabric API for 1.21.5.
+
+- [Download the 1.21.5 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc1.21.5/ReFlash-v0.19.109-Minecraft-1.21.5.jar)
+- [Release notes, source and verification](releases/1.21.5/v0.19.109/)
+
 ## Vulkan verification
 
-The six versions in the table below passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests. The 1.21.6, 1.21.7, and 1.21.8 ports passed separately on OpenGL.
+The versions in the table below passed World Replay recording, playback, and 1440p30 export on Linux with Mesa lavapipe software Vulkan. FFmpeg decoded each export end to end. Physical GPU performance, Windows audio capture, and direct Window MP4 are outside these tests. The 1.21.6, 1.21.7, and 1.21.8 ports passed separately on OpenGL.
 
 | Minecraft | Renderer | Replay test |
 | --- | --- | --- |
+| 1.21.5 | VulkanMod 0.5.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46896057287/job/143512632486) |
 | 1.21.9 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888420) |
 | 1.21.10 | VulkanMod 0.6.6 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888087) |
 | 1.21.11 | VulkanMod 0.6.8+1.21.11 | [Passed](https://github.com/TyrantTerminator/ReFlash/actions/runs/46824137251/job/143264888350) |
