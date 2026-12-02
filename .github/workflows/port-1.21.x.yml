@@ -49,6 +49,7 @@ jobs:
           python3 ports/1.21.x/identity_mappings.py port-work/intermediary.jar port-work/target/intermediary-as-named.jar
           printf 'minecraftVersion=%s\nfabricApiVersion=%s\n' "$GAME" "$API" > port-work/target/gradle.properties
           python3 ports/1.21.x/prepare.py port-work/target "$GAME"
+          (cd port-work/target && patch -p1 --batch < ../../ports/1.21.x/legacy.patch)
       - name: Compile v0.19.109 against Minecraft ${{ matrix.minecraft }}
         run: gradle -p port-work/target --no-daemon build --stacktrace 2>&1 | tee port-work/compile.log
       - name: Verify the packaged mod in Minecraft ${{ matrix.minecraft }}

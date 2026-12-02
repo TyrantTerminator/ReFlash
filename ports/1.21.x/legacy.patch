@@ -1,0 +1,597 @@
+diff --git a/src/main/java/com/relapzz/momenton/config/MomentonKeybinds.java b/src/main/java/com/relapzz/momenton/config/MomentonKeybinds.java
+index 81f96a2..65e6ad7 100644
+--- a/src/main/java/com/relapzz/momenton/config/MomentonKeybinds.java
++++ b/src/main/java/com/relapzz/momenton/config/MomentonKeybinds.java
+@@ -6,14 +6,12 @@ import com.relapzz.momenton.playback.ReplaySession;
+ import com.relapzz.momenton.record.Recorder;
+ import com.relapzz.momenton.ui.ReplayBrowserScreen;
+ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+-import net.minecraft.class_11908;
+ import net.minecraft.class_304;
+ import net.minecraft.class_310;
+-import net.minecraft.class_304.class_11900;
+ import net.minecraft.class_3675.class_307;
+ 
+ public final class MomentonKeybinds {
+-   private static final class_11900 CATEGORY = class_11900.method_74698(Momenton.id("main"));
++   private static final String CATEGORY = "key.category.momenton.main";
+    private static final int SEEK_TICKS = 200;
+    private static class_304 toggleRecording;
+    private static class_304 openReplays;
+@@ -65,14 +63,14 @@ public final class MomentonKeybinds {
+       }
+    }
+ 
+-   public static void pressInScreen(class_310 client, class_11908 key) {
+-      if (openReplays.method_1417(key)) {
++   public static void pressInScreen(class_310 client, int key, int scanCode) {
++      if (openReplays.method_1417(key, scanCode)) {
+          openReplays(client);
+-      } else if (togglePause.method_1417(key)) {
++      } else if (togglePause.method_1417(key, scanCode)) {
+          ReplaySession.togglePause();
+-      } else if (seekBack.method_1417(key)) {
++      } else if (seekBack.method_1417(key, scanCode)) {
+          ReplaySession.seek(ReplaySession.currentTick() - 200);
+-      } else if (seekForward.method_1417(key)) {
++      } else if (seekForward.method_1417(key, scanCode)) {
+          ReplaySession.seek(ReplaySession.currentTick() + 200);
+       }
+    }
+diff --git a/src/main/java/com/relapzz/momenton/export/ExportSession.java b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+index 1ba7f37..6c5e812 100644
+--- a/src/main/java/com/relapzz/momenton/export/ExportSession.java
++++ b/src/main/java/com/relapzz/momenton/export/ExportSession.java
+@@ -321,7 +321,7 @@ public final class ExportSession {
+                ReplaySession.seek(this.settleTick);
+                ReplaySession.togglePause();
+                this.audio.stopOneShots();
+-               this.client.field_1713.method_48015();
++               ((com.relapzz.momenton.mixin.client.ParticleManagerInvoker)this.client.field_1713).reflash$clearParticles();
+                this.settling = false;
+             }
+          } else if (this.draining) {
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/PacketApplyBatcherEntryMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/PacketApplyBatcherEntryMixin.java
+index c3fb38a..2fc18c1 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/PacketApplyBatcherEntryMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/PacketApplyBatcherEntryMixin.java
+@@ -4,29 +4,24 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import com.relapzz.momenton.record.LocalPrediction;
+ import net.minecraft.class_2547;
++import net.minecraft.class_2596;
++import net.minecraft.class_2600;
+ import net.minecraft.class_2602;
+-import org.spongepowered.asm.mixin.Final;
+ import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.Shadow;
+ 
+-@Mixin(targets = "net/minecraft/class_11980$class_11981")
++@Mixin(class_2600.class)
+ public class PacketApplyBatcherEntryMixin {
+-   @Shadow
+-   @Final
+-   private class_2547 comp_4821;
+-
+-   @WrapMethod(method = "method_74450")
+-   private void momenton$markApplying(Operation<Void> original) {
+-      if (!(this.comp_4821 instanceof class_2602)) {
+-         original.call(new Object[0]);
+-      } else {
+-         LocalPrediction.enterPacket();
+-
+-         try {
+-            original.call(new Object[0]);
+-         } finally {
+-            LocalPrediction.exitPacket();
+-         }
++   @WrapMethod(method = "method_11072")
++   private static void momenton$markApplying(class_2547 listener, class_2596<?> packet, Operation<Void> original) {
++      if (!(listener instanceof class_2602)) {
++         original.call(listener, packet);
++         return;
++      }
++      LocalPrediction.enterPacket();
++      try {
++         original.call(listener, packet);
++      } finally {
++         LocalPrediction.exitPacket();
+       }
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/ParticleManagerInvoker.java b/src/main/java/com/relapzz/momenton/mixin/client/ParticleManagerInvoker.java
+new file mode 100644
+index 0000000..47a0c38
+--- /dev/null
++++ b/src/main/java/com/relapzz/momenton/mixin/client/ParticleManagerInvoker.java
+@@ -0,0 +1,11 @@
++package com.relapzz.momenton.mixin.client;
++
++import net.minecraft.class_702;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Invoker;
++
++@Mixin(class_702.class)
++public interface ParticleManagerInvoker {
++   @Invoker("method_48015")
++   void reflash$clearParticles();
++}
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/export/ExportKeyboardMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/export/ExportKeyboardMixin.java
+index d9cf67c..2d4192c 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/export/ExportKeyboardMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/export/ExportKeyboardMixin.java
+@@ -1,7 +1,6 @@
+ package com.relapzz.momenton.mixin.client.export;
+ 
+ import dev.reflash.client.ReFlashExportControls76;
+-import net.minecraft.class_11908;
+ import net.minecraft.class_309;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -11,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ @Mixin(class_309.class)
+ public class ExportKeyboardMixin {
+    @Inject(method = "method_1466", at = @At("HEAD"), cancellable = true)
+-   private void momenton$escCancelsExport(long window, int action, class_11908 input, CallbackInfo info) {
+-      ReFlashExportControls76.handleKeyboard(input, action, info);
++   private void momenton$escCancelsExport(long window, int key, int scanCode, int action, int modifiers, CallbackInfo info) {
++      ReFlashExportControls76.handleKeyboard(key, action, info);
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/mixin/client/playback/ReplayExitScreenMixin.java b/src/main/java/com/relapzz/momenton/mixin/client/playback/ReplayExitScreenMixin.java
+index cbfbe1e..13a9f1e 100644
+--- a/src/main/java/com/relapzz/momenton/mixin/client/playback/ReplayExitScreenMixin.java
++++ b/src/main/java/com/relapzz/momenton/mixin/client/playback/ReplayExitScreenMixin.java
+@@ -2,7 +2,7 @@ package com.relapzz.momenton.mixin.client.playback;
+ 
+ import com.relapzz.momenton.playback.ReplaySession;
+ import com.relapzz.momenton.ui.ReplayBrowserScreen;
+-import net.minecraft.class_310;
++import net.minecraft.class_433;
+ import net.minecraft.class_437;
+ import net.minecraft.class_442;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -10,14 +10,14 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.ModifyArg;
+ import org.spongepowered.asm.mixin.injection.Slice;
+ 
+-@Mixin(class_310.class)
++@Mixin(class_433.class)
+ public class ReplayExitScreenMixin {
+    @ModifyArg(
+-      method = "method_73360(Lnet/minecraft/class_2561;)V",
++      method = "method_72130(Lnet/minecraft/class_310;Lnet/minecraft/class_2561;)V",
+       slice = @Slice(from = @At(value = "NEW", target = "Lnet/minecraft/class_500;")),
+       at = @At(value = "INVOKE", target = "Lnet/minecraft/class_310;method_1507(Lnet/minecraft/class_437;)V")
+    )
+-   private class_437 momenton$backToReplays(class_437 screen) {
++   private static class_437 momenton$backToReplays(class_437 screen) {
+       return (class_437)(ReplaySession.isPlaying() ? new ReplayBrowserScreen(new class_442()) : screen);
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+index 6aeb9ae..63c1112 100644
+--- a/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
++++ b/src/main/java/com/relapzz/momenton/playback/OfflineConnection.java
+@@ -20,7 +20,6 @@ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.UUID;
+-import net.minecraft.class_11653;
+ import net.minecraft.class_1297;
+ import net.minecraft.class_1923;
+ import net.minecraft.class_2535;
+@@ -149,7 +148,7 @@ public final class OfflineConnection {
+ 
+       this.feed(new class_2716(entities));
+       this.client.method_1483().method_4881();
+-      this.client.field_1713.method_48015();
++      ((com.relapzz.momenton.mixin.client.ParticleManagerInvoker)this.client.field_1713).reflash$clearParticles();
+       this.client.field_1761.method_32790(spawn.comp_1556(), spawn.comp_1557());
+       if (this.client.field_1755 instanceof class_418) {
+          this.client.method_1507(null);
+@@ -183,7 +182,6 @@ public final class OfflineConnection {
+    private static class_8675 initialState(class_310 client, ReplayMetadata.PlayerEntry player) {
+       GameProfile profile = player == null ? client.method_53462() : new GameProfile(UUID.fromString(player.uuid()), player.name());
+       return new class_8675(
+-         new class_11653(),
+          profile,
+          client.method_47601().method_47706(false, null, null),
+          class_7756.method_45738().method_45926(),
+@@ -194,9 +192,7 @@ public final class OfflineConnection {
+          Map.of(),
+          null,
+          Map.of(),
+-         class_9782.field_51977,
+-         Map.of(),
+-         false
++         class_9782.field_51977
+       );
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/playback/ReplayScreenInput.java b/src/main/java/com/relapzz/momenton/playback/ReplayScreenInput.java
+index 5590e37..118868f 100644
+--- a/src/main/java/com/relapzz/momenton/playback/ReplayScreenInput.java
++++ b/src/main/java/com/relapzz/momenton/playback/ReplayScreenInput.java
+@@ -29,19 +29,18 @@ public final class ReplayScreenInput {
+    }
+ 
+    private static void ignoreViewer(class_310 client, class_437 screen) {
+-      ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> false);
+-      ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> false);
+-      ScreenMouseEvents.allowMouseDrag(screen).register((s, click, dx, dy) -> false);
++      ScreenMouseEvents.allowMouseClick(screen).register((s, x, y, button) -> false);
++      ScreenMouseEvents.allowMouseRelease(screen).register((s, x, y, button) -> false);
++      ScreenMouseEvents.allowMouseDrag(screen).register((s, x, y, button, dx, dy) -> false);
+       ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, horizontal, vertical) -> false);
+-      ScreenKeyboardEvents.allowKeyPress(screen).register((s, key) -> {
+-         MomentonKeybinds.pressInScreen(client, key);
++      ScreenKeyboardEvents.allowKeyPress(screen).register((s, key, scanCode, modifiers) -> {
++         MomentonKeybinds.pressInScreen(client, key, scanCode);
+          return false;
+       });
+       if (screen instanceof class_408 chat) {
+          class_342 field = ((ChatScreenAccessor)chat).getChatField();
+          field.method_1860(((TextFieldWidgetAccessor)field).getEditableColor());
+          field.method_1888(false);
+-         ScreenEvents.remove(screen).register(s -> client.field_1705.method_1743().method_73204());
+       }
+    }
+ }
+diff --git a/src/main/java/com/relapzz/momenton/playback/ReplaySession.java b/src/main/java/com/relapzz/momenton/playback/ReplaySession.java
+index f377ac0..c9ac75f 100644
+--- a/src/main/java/com/relapzz/momenton/playback/ReplaySession.java
++++ b/src/main/java/com/relapzz/momenton/playback/ReplaySession.java
+@@ -89,7 +89,7 @@ public final class ReplaySession {
+             disconnecting = true;
+ 
+             try {
+-               client.method_73360(class_638.field_61021);
++               net.minecraft.class_433.method_72130(client, class_638.field_61021);
+             } finally {
+                disconnecting = false;
+             }
+diff --git a/src/main/java/com/relapzz/momenton/record/Recorder.java b/src/main/java/com/relapzz/momenton/record/Recorder.java
+index 5bc4dc7..4e576ec 100644
+--- a/src/main/java/com/relapzz/momenton/record/Recorder.java
++++ b/src/main/java/com/relapzz/momenton/record/Recorder.java
+@@ -377,7 +377,6 @@ public final class Recorder {
+          int at = this.tick;
+          if (at % 500 == 0) {
+             this.tick = at + 1;
+-            client.method_74186().method_74449();
+             if (client.field_1687 == null || client.field_1724 == null) {
+                this.tick = at;
+                this.finish();
+diff --git a/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java b/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java
+index 5308b5b..fc49e2e 100644
+--- a/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java
++++ b/src/main/java/dev/reflash/client/ReFlash0153Scrollbar.java
+@@ -141,14 +141,6 @@ public final class ReFlash0153Scrollbar {
+       }
+    }
+ 
+-   private static double coord(Object var0, String var1) throws Exception {
+-      return ((Number)var0.getClass().getMethod(var1).invoke(var0)).doubleValue();
+-   }
+-
+-   private static int button(Object var0) throws Exception {
+-      return ((Number)var0.getClass().getMethod("method_74245").invoke(var0)).intValue();
+-   }
+-
+    private static Method clearInit(Object var0) throws Exception {
+       for (Class var1 = var0.getClass(); var1 != null; var1 = var1.getSuperclass()) {
+          try {
+@@ -175,12 +167,10 @@ public final class ReFlash0153Scrollbar {
+       }
+    }
+ 
+-   public static boolean mouseClicked(Object var0, Object var1) {
++   public static boolean mouseClicked(Object var0, double var3, double var5, int button) {
+       try {
+          int[] var2 = metrics(var0);
+-         if (var2 != null && var2[6] != 0 && button(var1) == 0) {
+-            double var3 = coord(var1, "comp_4798");
+-            double var5 = coord(var1, "comp_4799");
++         if (var2 != null && var2[6] != 0 && button == 0) {
+             if (!(var3 < var2[0] - 4) && !(var3 > var2[0] + var2[2] + 4) && !(var5 < var2[1]) && !(var5 > var2[1] + var2[3])) {
+                boolean var7 = var5 >= var2[4] && var5 <= var2[4] + var2[5];
+                double var8 = var7 ? var5 - var2[4] : var2[5] / 2.0;
+@@ -203,7 +193,7 @@ public final class ReFlash0153Scrollbar {
+       }
+    }
+ 
+-   public static boolean mouseDragged(Object var0, Object var1, double var2) {
++   public static boolean mouseDragged(Object var0, double var6, double var2) {
+       ReFlash0153Scrollbar.Drag var4 = DRAGS.get(var0);
+       if (var4 == null) {
+          return false;
+@@ -216,7 +206,6 @@ public final class ReFlash0153Scrollbar {
+             }
+ 
+             var4.cumulativeDY += var2;
+-            double var6 = coord(var1, "comp_4799");
+             double var8 = Math.abs(var6 - var4.pressY) > 0.1 ? var6 - var4.grab : var4.startThumb + var4.cumulativeDY;
+             apply(var0, var5, var8);
+          } catch (Exception var10) {
+diff --git a/src/main/java/dev/reflash/client/ReFlashBeta74.java b/src/main/java/dev/reflash/client/ReFlashBeta74.java
+index 321d830..d9ac7a6 100644
+--- a/src/main/java/dev/reflash/client/ReFlashBeta74.java
++++ b/src/main/java/dev/reflash/client/ReFlashBeta74.java
+@@ -36,17 +36,14 @@ public final class ReFlashBeta74 {
+       }
+    }
+ 
+-   public static boolean mouse(Object var0, Object var1) {
++   public static boolean mouse(Object var0, double var3, double var5, int var2) {
+       if (dismissed) {
+          return false;
+       } else {
+          try {
+-            int var2 = ((Number)ReFlashUI38.call(var1, "method_74245")).intValue();
+             if (var2 != 0) {
+                return true;
+             } else {
+-               double var3 = ((Number)ReFlashUI38.call(var1, "comp_4798")).doubleValue();
+-               double var5 = ((Number)ReFlashUI38.call(var1, "comp_4799")).doubleValue();
+                int[] var7 = bounds(var0);
+                if (var3 >= var7[0] + var7[2] - 30 && var3 < var7[0] + var7[2] - 3 && var5 >= var7[1] + 3 && var5 < var7[1] + 32) {
+                   dismissed = true;
+diff --git a/src/main/java/dev/reflash/client/ReFlashClient.java b/src/main/java/dev/reflash/client/ReFlashClient.java
+index d2b6950..d5e63a6 100644
+--- a/src/main/java/dev/reflash/client/ReFlashClient.java
++++ b/src/main/java/dev/reflash/client/ReFlashClient.java
+@@ -19,13 +19,12 @@ import net.minecraft.class_2960;
+ import net.minecraft.class_304;
+ import net.minecraft.class_310;
+ import net.minecraft.class_370;
+-import net.minecraft.class_304.class_11900;
+ import net.minecraft.class_3675.class_307;
+ import net.minecraft.class_370.class_9037;
+ 
+ public final class ReFlashClient implements ClientModInitializer {
+    private static final Logger LOGGER = Logger.getLogger("ReFlash");
+-   private static final class_11900 CATEGORY = class_11900.method_74698(class_2960.method_60655("reflash", "controls"));
++   private static final String CATEGORY = "key.category.reflash.controls";
+    private static Preferences preferences;
+    private static class_304 managerBinding;
+    private static final PerformanceSampler FPS_METER = new PerformanceSampler();
+diff --git a/src/main/java/dev/reflash/client/ReFlashExportControls76.java b/src/main/java/dev/reflash/client/ReFlashExportControls76.java
+index 959ef1c..5add8cd 100644
+--- a/src/main/java/dev/reflash/client/ReFlashExportControls76.java
++++ b/src/main/java/dev/reflash/client/ReFlashExportControls76.java
+@@ -247,11 +247,10 @@ public final class ReFlashExportControls76 {
+       }
+    }
+ 
+-   public static synchronized void handleKeyboard(Object var0, int var1, Object var2) {
++   public static synchronized void handleKeyboard(int var3, int var1, Object var2) {
+       if (session() != null) {
+          try {
+             if (var1 == 1) {
+-               int var3 = ((Number)var0.getClass().getMethod("comp_4795").invoke(var0)).intValue();
+                if (pending) {
+                   switch (var3) {
+                      case 68:
+diff --git a/src/main/java/dev/reflash/client/ReFlashHotkeys.java b/src/main/java/dev/reflash/client/ReFlashHotkeys.java
+index f47a3a4..4779829 100644
+--- a/src/main/java/dev/reflash/client/ReFlashHotkeys.java
++++ b/src/main/java/dev/reflash/client/ReFlashHotkeys.java
+@@ -26,7 +26,7 @@ public final class ReFlashHotkeys {
+          try {
+             Class var0 = Class.forName("net.minecraft.class_304");
+             Class var1 = Class.forName("net.minecraft.class_3675$class_307");
+-            Class var2 = Class.forName("net.minecraft.class_304$class_11900");
++            Class var2 = String.class;
+             Field var3 = var1.getField("field_1668");
+             Class var4 = Class.forName("dev.reflash.client.ReFlashClient");
+             Field var5 = var4.getDeclaredField("CATEGORY");
+diff --git a/src/main/java/dev/reflash/client/ReFlashInstantReplay.java b/src/main/java/dev/reflash/client/ReFlashInstantReplay.java
+index 20c4130..0fd5ee7 100644
+--- a/src/main/java/dev/reflash/client/ReFlashInstantReplay.java
++++ b/src/main/java/dev/reflash/client/ReFlashInstantReplay.java
+@@ -30,7 +30,7 @@ final class ReFlashInstantReplay {
+          try {
+             Class var0 = Class.forName("net.minecraft.class_304");
+             Class var1 = Class.forName("net.minecraft.class_3675$class_307");
+-            Class var2 = Class.forName("net.minecraft.class_304$class_11900");
++            Class var2 = String.class;
+             Field var3 = ReFlashClient.class.getDeclaredField("CATEGORY");
+             var3.setAccessible(true);
+             Object var4 = var3.get(null);
+diff --git a/src/main/java/dev/reflash/client/ReFlashMicMeter.java b/src/main/java/dev/reflash/client/ReFlashMicMeter.java
+index f7dbd18..70bae4c 100644
+--- a/src/main/java/dev/reflash/client/ReFlashMicMeter.java
++++ b/src/main/java/dev/reflash/client/ReFlashMicMeter.java
+@@ -9,7 +9,6 @@ import net.minecraft.class_304;
+ import net.minecraft.class_310;
+ import net.minecraft.class_332;
+ import net.minecraft.class_9779;
+-import net.minecraft.class_304.class_11900;
+ import net.minecraft.class_3675.class_307;
+ 
+ public final class ReFlashMicMeter implements HudElement {
+@@ -34,7 +33,7 @@ public final class ReFlashMicMeter implements HudElement {
+    private ReFlashMicMeter() {
+    }
+ 
+-   public static synchronized void register(class_11900 var0) {
++   public static synchronized void register(String var0) {
+       if (!registered) {
+          toggleKey = KeyBindingHelper.registerKeyBinding(new class_304("key.reflash.mic_meter", class_307.field_1668, 298, var0));
+          testMenuKey = KeyBindingHelper.registerKeyBinding(new class_304("key.reflash.live_test_menu", class_307.field_1668, 299, var0));
+diff --git a/src/main/java/dev/reflash/client/ReFlashResponsive74.java b/src/main/java/dev/reflash/client/ReFlashResponsive74.java
+index e8e83fa..ac4dc0a 100644
+--- a/src/main/java/dev/reflash/client/ReFlashResponsive74.java
++++ b/src/main/java/dev/reflash/client/ReFlashResponsive74.java
+@@ -274,16 +274,13 @@ public final class ReFlashResponsive74 {
+       return var0 >= var4 && var0 < var4 + var6 && var2 >= var5 && var2 < var5 + var7;
+    }
+ 
+-   public static boolean mouse(Object var0, Object var1) {
++   public static boolean mouse(Object var0, double var4, double var6, int var3) {
+       ReFlashResponsive74.State var2 = STATES.get(var0);
+       if (var2 != null && !betaOpen()) {
+          try {
+-            int var3 = ((Number)ReFlashUI38.call(var1, "method_74245")).intValue();
+             if (var3 != 0) {
+                return var2.open;
+             } else {
+-               double var4 = ((Number)ReFlashUI38.call(var1, "comp_4798")).doubleValue();
+-               double var6 = ((Number)ReFlashUI38.call(var1, "comp_4799")).doubleValue();
+                if (var2.open) {
+                   int[] var8 = panel(var0);
+                   int var9 = var8[0];
+@@ -312,7 +309,7 @@ public final class ReFlashResponsive74 {
+                               }
+ 
+                               try {
+-                                 ReFlashUI38.call(var17, "method_25306", var1);
++                                 ReFlashUI38.call(var17, "method_25306");
+                                  var2.open = false;
+                                  var2.draggingScroll = false;
+                               } catch (ReflectiveOperationException var19) {
+@@ -366,7 +363,7 @@ public final class ReFlashResponsive74 {
+       }
+    }
+ 
+-   private static boolean drag(Object var0, Object var1) {
++   private static boolean drag(Object var0, double var3) {
+       ReFlashResponsive74.State var2 = STATES.get(var0);
+       if (var2 == null || !var2.open || betaOpen()) {
+          return false;
+@@ -374,7 +371,6 @@ public final class ReFlashResponsive74 {
+          return true;
+       } else {
+          try {
+-            double var3 = ((Number)ReFlashUI38.call(var1, "comp_4799")).doubleValue();
+             int[] var5 = panel(var0);
+             int var6 = var5[1] + 53;
+             int var7 = pageRows(var5[3]);
+@@ -387,8 +383,8 @@ public final class ReFlashResponsive74 {
+       }
+    }
+ 
+-   public static boolean dragOrUi(Object var0, Object var1) {
+-      return betaOpen() ? true : drag(var0, var1) || ReFlashUI38.dragEvent(var0, var1);
++   public static boolean dragOrUi(Object var0, double x, double y, int button) {
++      return betaOpen() ? true : drag(var0, y) || ReFlashUI38.mouseEvent(var0, x, y, button);
+    }
+ 
+    public static boolean releaseOrScrollbar(Object var0) {
+@@ -405,8 +401,8 @@ public final class ReFlashResponsive74 {
+       }
+    }
+ 
+-   public static boolean mouseOrUi(Object var0, Object var1) {
+-      return betaOpen() ? true : mouse(var0, var1) || ReFlashUI38.mouseEvent(var0, var1);
++   public static boolean mouseOrUi(Object var0, double x, double y, int button) {
++      return betaOpen() ? true : mouse(var0, x, y, button) || ReFlashUI38.mouseEvent(var0, x, y, button);
+    }
+ 
+    public static boolean wheelOrLibrary(Object var0, double var1) {
+diff --git a/src/main/java/dev/reflash/client/ReFlashScreen.java b/src/main/java/dev/reflash/client/ReFlashScreen.java
+index 92c33c0..50840bc 100644
+--- a/src/main/java/dev/reflash/client/ReFlashScreen.java
++++ b/src/main/java/dev/reflash/client/ReFlashScreen.java
+@@ -29,7 +29,6 @@ import java.util.Locale;
+ import java.util.Map;
+ import java.util.function.Supplier;
+ import net.fabricmc.loader.api.FabricLoader;
+-import net.minecraft.class_11909;
+ import net.minecraft.class_2561;
+ import net.minecraft.class_332;
+ import net.minecraft.class_4185;
+@@ -1745,26 +1744,26 @@ public final class ReFlashScreen extends class_437 {
+    }
+ 
+    @Override
+-   public boolean method_25402(class_11909 var1, boolean var2) {
+-      if (ReFlashResponsive74.mouseOrUi(this, var1) | ReFlashBeta74.mouse(this, var1)) {
++   public boolean method_25402(double x, double y, int button) {
++      if (ReFlashResponsive74.mouseOrUi(this, x, y, button) | ReFlashBeta74.mouse(this, x, y, button)) {
+          return true;
+       } else {
+-         return ReFlash0153Scrollbar.mouseClicked(this, var1) ? true : super.method_25402(var1, var2);
++         return ReFlash0153Scrollbar.mouseClicked(this, x, y, button) ? true : super.method_25402(x, y, button);
+       }
+    }
+ 
+    @Override
+-   public boolean method_25403(class_11909 var1, double var2, double var4) {
+-      if (ReFlashResponsive74.dragOrUi(this, var1)) {
++   public boolean method_25403(double x, double y, int button, double dx, double dy) {
++      if (ReFlashResponsive74.dragOrUi(this, x, y, button)) {
+          return true;
+       } else {
+-         return ReFlash0153Scrollbar.mouseDragged(this, var1, var4) ? true : super.method_25403(var1, var2, var4);
++         return ReFlash0153Scrollbar.mouseDragged(this, y, dy) ? true : super.method_25403(x, y, button, dx, dy);
+       }
+    }
+ 
+    @Override
+-   public boolean method_25406(class_11909 var1) {
+-      return ReFlashResponsive74.releaseOrScrollbar(this) ? true : super.method_25406(var1);
++   public boolean method_25406(double x, double y, int button) {
++      return ReFlashResponsive74.releaseOrScrollbar(this) ? true : super.method_25406(x, y, button);
+    }
+ 
+    private boolean reflash$openStudio82(Path var1) {
+diff --git a/src/main/java/dev/reflash/client/ReFlashUI38.java b/src/main/java/dev/reflash/client/ReFlashUI38.java
+index 37b6bd8..55b0a2b 100644
+--- a/src/main/java/dev/reflash/client/ReFlashUI38.java
++++ b/src/main/java/dev/reflash/client/ReFlashUI38.java
+@@ -540,24 +540,15 @@ public final class ReFlashUI38 {
+       return dragScroll(var0, var1, var3) || mouse(var0, var1, var3, 0);
+    }
+ 
+-   public static boolean mouseEvent(Object var0, Object var1) {
++   public static boolean mouseEvent(Object screen, double x, double y, int button) {
+       try {
+-         if (!isAudio(var0)) {
+-            return false;
+-         } else {
+-            int var2 = ((Number)call(var1, "method_74245")).intValue();
+-            return var2 != 0 ? false : mouse(var0, ((Number)call(var1, "comp_4798")).doubleValue(), ((Number)call(var1, "comp_4799")).doubleValue(), var2);
+-         }
+-      } catch (Throwable var3) {
+-         error("audio slider mouse", var3);
++         return button == 0 && isAudio(screen) && mouse(screen, x, y, button);
++      } catch (ReflectiveOperationException error) {
++         ReFlashUI38.error("audio slider mouse", error);
+          return false;
+       }
+    }
+ 
+-   public static boolean dragEvent(Object var0, Object var1) {
+-      return mouseEvent(var0, var1);
+-   }
+-
+    public static void drawLibraryScrollbar(Object var0, Object var1) {
+       try {
+          if (!isPage(var0, "LIBRARY")) {
+diff --git a/src/main/java/dev/reflash/client/ReplayScreenState.java b/src/main/java/dev/reflash/client/ReplayScreenState.java
+index e3c17ac..91bc35f 100644
+--- a/src/main/java/dev/reflash/client/ReplayScreenState.java
++++ b/src/main/java/dev/reflash/client/ReplayScreenState.java
+@@ -38,7 +38,7 @@ public final class ReplayScreenState {
+                     if (!input.method_1882().equals(chatDraft)) input.method_1852(chatDraft);
+                 } else if (!(owned && recordedKind == screenKind)) {
+                     close(client, current);
+-                    open(client, new class_408(chatDraft, false), screenKind);
++                    open(client, new class_408(chatDraft), screenKind);
+                 }
+             }
+             case UiStateCodec.SCREEN_CONTAINER, UiStateCodec.SCREEN_OTHER -> {
+diff --git a/src/main/resources/momenton.mixins.json b/src/main/resources/momenton.mixins.json
+index 29b3f1b..ee23731 100644
+--- a/src/main/resources/momenton.mixins.json
++++ b/src/main/resources/momenton.mixins.json
+@@ -14,6 +14,7 @@
+ 		"client.GameRendererInvoker",
+ 		"client.GameRendererMixin",
+ 		"client.PacketApplyBatcherEntryMixin",
++		"client.ParticleManagerInvoker",
+ 		"client.PlayerAttackCountersMixin",
+ 		"client.PlayerListS2CPacketAccessor",
+ 		"client.PredictionClientWorldMixin",
