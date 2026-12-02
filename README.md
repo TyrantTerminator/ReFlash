@@ -35,7 +35,7 @@ The JAR integrates a modified Momenton engine. Use a profile without separate Fl
 
 ## Minecraft 26.1.2
 
-**ReFlash v0.19.109** is available as a beta for Minecraft 26.1.2 on Fabric. It requires Java 25, Fabric Loader 0.19.5 or newer, and Fabric API for Minecraft 26.1.2.
+**ReFlash v0.19.109** is available as a full release for Minecraft 26.1.2 on Fabric. It requires Java 25, Fabric Loader 0.19.5 or newer, and Fabric API for Minecraft 26.1.2.
 
 - [Download the 26.1.2 JAR](https://github.com/TyrantTerminator/ReFlash/releases/download/v0.19.109-mc26.1.2/ReFlash-v0.19.109-Minecraft-26.1.2.jar)
 - [Release notes, source and verification](releases/26.1.2/v0.19.109/)
