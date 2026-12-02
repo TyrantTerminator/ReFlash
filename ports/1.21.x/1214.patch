@@ -1,8 +1,8 @@
 diff --git a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
-index 7e0e1dd..90554c8 100644
+index 7e0e1dd..7366aa8 100644
 --- a/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
 +++ b/src/gametest/java/dev/reflash/gametest/PackagedReplayTest.java
-@@ -4,136 +4,148 @@ import com.relapzz.momenton.playback.ReplaySession;
+@@ -4,136 +4,143 @@ import com.relapzz.momenton.playback.ReplaySession;
  import dev.reflash.client.NativeReplayExporter;
  import dev.reflash.client.ReFlashClient;
  import dev.reflash.client.ReFlashReplayBridge;
@@ -56,7 +56,7 @@ index 7e0e1dd..90554c8 100644
 +public final class PackagedReplayTest implements ClientModInitializer {
 +    private enum Phase {
 +        TITLE, CREATE, WORLD, OPEN_INVENTORY, CLOSE_INVENTORY, STOP_RECORDING,
-+        DISMISS_SAVE, REOPEN, START_SEEKS, INVENTORY_ON, INVENTORY_OFF,
++        DISMISS_SAVE, START_SEEKS, INVENTORY_ON, INVENTORY_OFF,
 +        BACKWARD_INVENTORY, FINAL_CLEAR, EXPORTED, DONE
      }
  
@@ -204,13 +204,8 @@ index 7e0e1dd..90554c8 100644
 +                            .findFirst().orElseThrow();
 +                }
 +                save.method_25419();
-+                phase = Phase.REOPEN;
-+                client.method_18096(new class_442(), false);
-+            }
-+            case REOPEN -> {
-+                if (client.field_1687 != null) return;
-+                require(ReFlashReplayBridge.openReplay(client, replay), "Could not open the recorded replay");
 +                phase = Phase.START_SEEKS;
++                require(ReFlashReplayBridge.openReplay(client, replay), "Could not open the recorded replay");
 +            }
 +            case START_SEEKS -> {
 +                if (!ReplaySession.isPlaying() || client.field_1724 == null || client.field_1755 != null) return;
