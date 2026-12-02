@@ -21,7 +21,6 @@ jobs:
     steps:
       - name: Download the artifacts from the verified port
         run: |
-          gh run watch "$BUILD_RUN" --interval 10 || true
           actual=$(gh run view "$BUILD_RUN" --json headSha --jq '.headSha')
           test "$actual" = "$BUILD_SHA"
           test "$(gh api "repos/$GH_REPO/actions/jobs/143576045010" --jq '.conclusion')" = success
